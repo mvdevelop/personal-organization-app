@@ -1,8 +1,9 @@
 import React from 'react';
 import { Inbox } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { FiTrash2 } from 'lucide-react';
 
-export interface EmptyStateProps {
+interface EmptyStateProps {
   icon?: LucideIcon
   title: string
   description?: string
@@ -16,7 +17,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   description,
   action,
   className = '',
-}) => {
+} : EmptyStateProps) => {
   return (
     <div className={`empty-state ${className}`}>
       <div className="icon-medal !w-16 !h-16 mb-4 !opacity-60">
@@ -39,4 +40,4 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   )
 }
 
-export default EmptyState
+export default EmptyState;

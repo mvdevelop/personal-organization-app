@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Check, Trash2, Edit2 } from 'lucide-react';
 import type { Task } from '../store/slices/tasksSlice';
 import { format } from 'date-fns';
@@ -24,13 +23,8 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit, d
   }
 
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: -100 }}
-      transition={{ duration: 0.2 }}
-      className="group relative bg-white dark:bg-gray-800 rounded shadow-warm border border-gray-200 dark:border-gray-700 p-4 hover:shadow-warm-md transition-all"
+    <div
+      className="animate-card-enter group relative bg-white dark:bg-gray-800 rounded shadow-warm border border-gray-200 dark:border-gray-700 p-4 hover:shadow-warm-md transition-all"
     >
       {/* Priority side bar */}
       <div className={`absolute left-0 top-2 bottom-2 w-1 rounded-r-full transition-colors ${
@@ -92,7 +86,7 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit, d
           </button>
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 }
 

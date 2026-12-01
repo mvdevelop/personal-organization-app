@@ -9,6 +9,7 @@ import routes from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
 import { csrfProtection } from './middleware/csrfProtection.js';
+import { requestLogger } from './middleware/requestLogger.js';
 
 const app = express();
 
@@ -36,9 +37,9 @@ app.use(helmet({
 
 const corsOptions: CorsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    // Allow requests with no origin (curl, mobile apps, server-to-server)
+    // Allow requests with no origin (curl, mobile apps, server-to-server) or from dev frontend
     const normalizedOrigin = origin?.replace(/\/$/, '');
-    if (!normalizedOrigin || env.corsOrigins.includes(normalizedOrigin) || env.corsOrigins.includes('*')) {
+    if (!normalizedOrigin || env.corsOrigins.includes(normalizedOrigin) || env.corsOrigins.includes('*') || origin?.includes('localhost:5173')) {
       callback(null, true);
     } else {
       // In development, be more permissive
@@ -69,6 +70,9 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Cookie parser (for httpOnly JWT cookie)
 app.use(cookieParser());
+
+// Request logging middleware (after Helmet for security headers)
+app.use(requestLogger);
 
 // CSRF Protection — for state-changing requests using cookies
 app.use('/api/', csrfProtection);

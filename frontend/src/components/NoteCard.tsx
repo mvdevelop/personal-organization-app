@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Edit2, Trash2 } from 'lucide-react';
 import { isLightColor } from '../utils/color';
 import type { Note } from '../store/slices/notesSlice';
@@ -12,13 +11,8 @@ interface NoteCardProps {
 
 const NoteCard: React.FC<NoteCardProps> = ({ note, onDelete, onEdit }) => {
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      transition={{ duration: 0.2 }}
-      className="relative rounded shadow-warm border border-gray-200/50 dark:border-gray-700/50 overflow-hidden group hover:shadow-warm-md transition-all flex flex-col"
+    <div
+      className="animate-card-scale-enter relative rounded shadow-warm border border-gray-200/50 dark:border-gray-700/50 overflow-hidden group hover:shadow-warm-md transition-all flex flex-col"
       style={{ backgroundColor: note.color || '#ffffff' }}
     >
       {/* Arch decoration */}

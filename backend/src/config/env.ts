@@ -63,6 +63,11 @@ function getJwtSecret(): string {
 // Vercel can invoke the function without NODE_ENV=production. The frontend
 // and API are on different origins there, so cookies must still be cross-site.
 const useCrossOriginCookies = nodeEnv === 'production' || isVercel;
+const corsOrigins = (process.env.CORS_ORIGIN || (isVercel ? 'https://personal-organization.vercel.app' : 'http://localhost:5173'))
+  .split(',')
+  .map(s => s.trim().replace(/\/$/, ''))
+  .filter(Boolean)
+  .concat(['http://localhost:5173']); // Add dev frontend origin
 
 export const env = {
   port: parseInt(process.env.PORT || '3001', 10),
@@ -74,10 +79,7 @@ export const env = {
   csrfSecret: getRequiredSecret('CSRF_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   corsOrigin: process.env.CORS_ORIGIN || (isVercel ? 'https://personal-organization.vercel.app' : 'http://localhost:5173'),
-  corsOrigins: (process.env.CORS_ORIGIN || (isVercel ? 'https://personal-organization.vercel.app' : 'http://localhost:5173'))
-    .split(',')
-    .map(s => s.trim().replace(/\/$/, ''))
-    .filter(Boolean),
+  corsOrigins: corsOrigins,
   openRouterKey: process.env.OPENROUTER_API_KEY || '',
   openRouterModel: process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
 };
