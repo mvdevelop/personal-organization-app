@@ -1,7 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
-import { App } from '../../App';
-import { act } from 'react-dom/test-utils';
 
 describe('ErrorBoundary', () => {
   it('renders children normally without error', () => {
@@ -10,10 +8,8 @@ describe('ErrorBoundary', () => {
   });
 
   it('shows fallback UI when child throws', () => {
-    // Create a component that throws
     const ThrowingComponent = () => {
       throw new Error('Test error');
-      return null;
     };
 
     render(<ErrorBoundary><ThrowingComponent /></ErrorBoundary>);
@@ -22,27 +18,32 @@ describe('ErrorBoundary', () => {
     expect(screen.getByText('Recarregar aplicação')).toBeInTheDocument();
   });
 
-  it('calls onReload when button is clicked', () => {
-    const handleReload = jest.fn();
+  it('calls onReload when button is clicked', async () => {
+    const handleReload = vi.fn();
+    const reloadSpy = vi.spyOn(window, 'location', 'get').mockImplementation(() => ({
+      ...window.location,
+      reload: handleReload,
+    } as unknown as Location));
+
+    const ThrowingComponent = () => {
+      throw new Error('Test error');
+    };
+
     render(
       <ErrorBoundary onReload={handleReload}>
-        <div>Test content</div>
+        <ThrowingComponent />
       </ErrorBoundary>
     );
 
-    // Trigger error
-    const throwingDiv = screen.queryByText('Test content');
-    act(() => {
-      throw new Error('Test error');
+    await waitFor(() => {
+      expect(screen.getByText('Ops! Algo deu errado')).toBeInTheDocument();
     });
 
-    // Click reload button
     const reloadBtn = screen.getByText('Recarregar aplicação');
-    act(() => {
-      fireEvent.click(reloadBtn);
-    });
-
+    fireEvent.click(reloadBtn);
     expect(handleReload).toHaveBeenCalled();
+
+    reloadSpy.mockRestore();
   });
 
   it('does not show fallback when no error occurs', () => {
