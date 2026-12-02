@@ -3,7 +3,7 @@ import Button from '../components/ui/Button';
 import { ButtonProps } from '../types/ui';
 
 describe('Button', () => {
-  const defaultProps: ButtonProps = {
+  const _defaultProps: ButtonProps = {
     variant: 'primary',
     size: 'md',
     className: '',
@@ -38,3 +38,4 @@ describe('Button', () => {
     fireEvent.click(screen.getByText('Click me'));
     expect(handleClick).toHaveBeenCalled();
   });
+});

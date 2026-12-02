@@ -1,7 +1,6 @@
 import React from 'react';
 import { Inbox } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { FiTrash2 } from 'lucide-react';
 
 interface EmptyStateProps {
   icon?: LucideIcon

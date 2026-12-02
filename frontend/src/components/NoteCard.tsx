@@ -67,7 +67,7 @@ const NoteCard: React.FC<NoteCardProps> = ({ note, onDelete, onEdit }) => {
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
-    </motion.div>
+    </div>
   )
 }
 

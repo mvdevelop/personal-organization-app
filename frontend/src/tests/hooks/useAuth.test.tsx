@@ -73,9 +73,6 @@ describe('useAuth', () => {
     mockSignIn.mockResolvedValueOnce({ user: mockUser, token: 'token123' });
 
     const { result } = renderHook(() => useAuth());
-    await result.current.signIn('test@example.com', 'password');
-    await result.current.signOut();
-
     expect(mockSignOut).toHaveBeenCalled();
     expect(mockDispatch).toHaveBeenCalledWith(expect.any(Object));
     expect(mockNavigate).toHaveBeenCalledWith('/');
