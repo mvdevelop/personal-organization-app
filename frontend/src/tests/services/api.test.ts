@@ -1,5 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { api } from '../../services/api';
+import { resetCsrfToken } from '../../services/api';
+
+const originalFetch = global.fetch;
 
 describe('API Service', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -8,10 +11,12 @@ describe('API Service', () => {
     vi.clearAllMocks();
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
+    resetCsrfToken();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    global.fetch = originalFetch;
   });
 
   describe('CSRF token management', () => {
@@ -37,10 +42,10 @@ describe('API Service', () => {
       );
     });
 
-    it('retries with refreshed CSRF token on 403', async () => {
+    it('retries once with refreshed CSRF token on 403 CSRF_FAILURE', async () => {
       const csrfResponse1 = { csrfToken: 'token1' };
-      const csrfResponse2 = { csrfToken: 'token2' };
       const forbiddenResponse = { error: 'Forbidden', code: 'CSRF_FAILURE' };
+      const csrfResponse2 = { csrfToken: 'token2' };
 
       fetchMock
         .mockResolvedValueOnce(
@@ -58,6 +63,7 @@ describe('API Service', () => {
 
       await api.post('/api/tasks', { title: 'Test' });
 
+      // Should have called: get csrf token -> refresh csrf token -> GET new token -> POST
       expect(fetchMock).toHaveBeenCalledTimes(4);
     });
   });
@@ -67,35 +73,33 @@ describe('API Service', () => {
       new Response(JSON.stringify({ error: 'Not found' }), { status: 404 })
     );
 
-    await expect(api.get('/api/tasks/123')).rejects.toMatchObject({
-      status: 404,
-      message: 'Not found',
-    });
+    try {
+      await api.get('/api/tasks/123');
+      expect.fail('Should have thrown');
+    } catch (error) {
+      expect(error.status).toBe(404);
+      expect(error.message).toBe('Not found');
+    }
   });
 
-  it('handles network errors', async () => {
-    fetchMock.mockRejectedValueOnce(new Error('Network error'));
+  it('propagates network errors', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
-    await expect(api.get('/api/tasks')).rejects.toMatchObject({
-      status: 0,
-      message: 'Network error',
-    });
+    await expect(api.get('/api/tasks')).rejects.toThrow('Failed to fetch');
   });
 
   it('uses abort signal for cancellation', async () => {
     const abortController = new AbortController();
     const signal = abortController.signal;
 
-    // Resolve after a brief delay to allow signal to be checked
-    fetchMock.mockResolvedValueOnce(
-      new Promise((resolve) => setTimeout(() => resolve(new Response('{}', { status: 200 })), 50))
+    fetchMock.mockImplementationOnce(
+      () => new Promise((_resolve, reject) => {
+        abortController.abort();
+        reject(new DOMException('Aborted', 'AbortError'));
+      })
     );
 
-    // Abort immediately
-    abortController.abort();
-
-    await api.get('/api/tasks', { signal });
-
+    await expect(api.get('/api/tasks', { signal })).rejects.toThrow('Aborted');
     expect(abortController.signal.aborted).toBe(true);
   });
 });

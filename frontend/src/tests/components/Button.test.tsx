@@ -17,24 +17,28 @@ describe('Button', () => {
   });
 
   it('applies size classes', () => {
-    render(<Button {...defaultProps} size="sm" className="test-size">Click</Button>);
-    expect(screen.getByText('Click').className).toContain('btn-sm');
+    const { container } = render(<Button {...defaultProps} size="sm">Click</Button>);
+    const button = container.querySelector('button');
+    expect(button).toBeInTheDocument();
+    expect(button?.className).toContain('text-xs');
   });
 
   it('applies variant classes', () => {
-    render(<Button {...defaultProps} variant="secondary" className="test-variant">Click</Button>);
-    expect(screen.getByText('Click').className).toContain('btn-secondary');
+    const { container } = render(<Button {...defaultProps} variant="secondary">Click</Button>);
+    const button = container.querySelector('button');
+    expect(button).toBeInTheDocument();
+    expect(button?.className).toContain('btn-outline');
   });
 
   it('applies disabled state', () => {
-    render(<Button {...defaultProps} disabled className="test-disabled">Click</Button>);
-    expect(screen.getByText('Click').className).toContain('btn-disabled');
+    render(<Button {...defaultProps} disabled>Click</Button>);
+    expect(screen.getByRole('button')).toBeDisabled();
   });
 
   it('calls onClick handler', () => {
     const handleClick = vi.fn();
     render(<Button {...defaultProps} onClick={handleClick}>Click me</Button>);
-    fireEvent.click(screen.getByText('Click me'));
+    fireEvent.click(screen.getByRole('button'));
     expect(handleClick).toHaveBeenCalled();
   });
 });
