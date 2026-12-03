@@ -9,6 +9,10 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/tests/setupTests.ts'],
     css: true,
+    // Limit worker pools to avoid jsdom isolation issues on Windows/Node 26
+    pool: 'forks',
+    maxWorkers: 2,
+    minWorkers: 1,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
