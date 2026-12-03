@@ -3,40 +3,67 @@ import { Inbox } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 interface EmptyStateProps {
-  icon?: LucideIcon
-  title: string
-  description?: string
-  action?: React.ReactNode
-  className?: string
+  icon?: LucideIcon;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+  className?: string;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon: Icon = Inbox,
+  icon: IconProp = Inbox,
   title,
   description,
   action,
   className = '',
-} : EmptyStateProps) => {
+}) => {
   return (
-    <div className={`empty-state ${className}`}>
-      <div className="icon-medal !w-16 !h-16 mb-4 !opacity-60">
-        <Icon className="w-8 h-8" />
+    <div
+      className={`flex flex-col items-center justify-center text-center py-12 px-6 ${className}`}
+      role="status"
+      aria-label="Estado vazio"
+    >
+      {/* Illustration */}
+      <div className="mb-5 relative">
+        <div
+          className="w-20 h-20 rounded-2xl flex items-center justify-center"
+          style={{
+            background: 'var(--sa-accent-soft)',
+            boxShadow: '0 0 0 4px var(--sa-accent-soft)',
+          }}
+        >
+          <IconProp
+            className="w-9 h-9"
+            style={{ color: 'var(--sa-accent)' }}
+            aria-hidden="true"
+          />
+        </div>
       </div>
-      <p className="font-display text-lg font-semibold" style={{ color: 'var(--text-secondary)' }}>
+
+      {/* Title */}
+      <p
+        className="font-display text-lg font-semibold leading-tight mb-2"
+        style={{ color: 'var(--sa-text)' }}
+      >
         {title}
       </p>
+
+      {/* Description */}
       {description && (
-        <p className="font-body text-sm mt-1" style={{ color: 'var(--text-tertiary)' }}>
+        <p
+          className="font-body text-sm leading-relaxed max-w-xs mx-auto"
+          style={{ color: 'var(--sa-text-2)' }}
+        >
           {description}
         </p>
       )}
+
+      {/* Action */}
       {action && (
-        <div className="mt-4">
-          {action}
-        </div>
+        <div className="mt-6">{action}</div>
       )}
     </div>
-  )
-}
+  );
+};
 
 export default EmptyState;

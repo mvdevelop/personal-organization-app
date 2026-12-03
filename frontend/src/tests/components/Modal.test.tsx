@@ -38,7 +38,7 @@ describe('Modal Component', () => {
       </Modal>
     );
 
-    const closeButton = screen.getByRole('button', { name: '' });
+    const closeButton = screen.getByRole('button', { name: /fechar modal/i });
     fireEvent.click(closeButton);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
@@ -116,7 +116,8 @@ describe('Modal Component', () => {
       </Modal>
     );
 
-    const modalContent = screen.getByText('Content').closest('div[class*="w-full"]');
+    const modalContent = screen.getByText('Content').closest('section[role="dialog"]') ??
+      screen.getByRole('dialog');
     // Verifica se o modal tem a classe de decoração
     if (modalContent) {
       expect(modalContent.className).toContain('section-arch');
@@ -130,7 +131,8 @@ describe('Modal Component', () => {
       </Modal>
     );
 
-    const modalContent = screen.getByText('Content').closest('div[class*="w-full"]');
+    const modalContent = screen.getByText('Content').closest('section[role="dialog"]') ??
+      screen.getByRole('dialog');
     if (modalContent) {
       expect(modalContent.className).not.toContain('section-arch');
     }

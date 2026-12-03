@@ -43,8 +43,10 @@ export const Modal: React.FC<ModalProps> = ({
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)' }}
       onClick={(e) => { if (e.target === overlayRef.current) onClose() }}
     >
-      <div
+      <section
         className={`w-full max-w-lg bg-elevated animate-scale-in ${decorated ? 'section-arch' : ''} ${className}`}
+        role="dialog"
+        aria-modal="true"
         style={{
           boxShadow: 'var(--shadow-xl)',
           border: '1px solid var(--border-gold)',
@@ -53,23 +55,25 @@ export const Modal: React.FC<ModalProps> = ({
         }}
       >
         {title && (
-          <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
+          <header className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
             <h2 className="font-display font-bold text-xl" style={{ color: 'var(--text-primary)' }}>
               {title}
             </h2>
             <button
+              type="button"
               onClick={onClose}
               className="icon-medal !w-8 !h-8 hover:bg-gold hover:text-white transition-colors cursor-pointer"
               style={{ background: 'var(--bg-surface)' }}
+              aria-label="Fechar modal"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
               </svg>
             </button>
-          </div>
+          </header>
         )}
-        {children}
-      </div>
+        <div className="p-5">{children}</div>
+      </section>
     </div>
   )
 }
