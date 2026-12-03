@@ -18,5 +18,8 @@
     "test:coverage": "npm run test:coverage --workspace=backend && npm run test:coverage --workspace=frontend",
     "lint": "npm run lint --workspace=backend && npm run lint --workspace=frontend",
     "lint:fix": "npm run lint:fix --workspace=backend && npm run lint:fix --workspace=frontend"
+  },
+  "dependencies": {
+    "@tanstack/react-virtual": "^3.14.31"
   }
 }

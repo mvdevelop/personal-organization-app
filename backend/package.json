@@ -20,6 +20,7 @@
     "audit": "npm audit --audit-level=moderate"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "^3.14.31",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
