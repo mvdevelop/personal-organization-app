@@ -4,6 +4,7 @@ import { authLimiter, aiLimiter, aiConnectionLimiter } from '../middleware/rateL
 import { csrfTokenHandler } from '../middleware/csrfProtection.js';
 import * as authController from '../controllers/authController.js';
 import * as userController from '../controllers/userController.js';
+import * as devController from '../controllers/devController.js';
 import * as taskController from '../controllers/taskController.js';
 import * as noteController from '../controllers/noteController.js';
 import * as domainController from '../controllers/domainController.js';
@@ -37,6 +38,10 @@ router.post('/auth/register', authLimiter, authController.register);
 router.post('/auth/login', authLimiter, authController.login);
 router.post('/auth/logout', authController.logout);
 router.get('/auth/me', authMiddleware, authController.me);
+
+// ===== Dev Only — temporary access without full auth flow =====
+// Requires NODE_ENV !== production; creates/returns a mock user token.
+router.post('/dev/login', devController.devLogin);
 
 // ===== User (Privacy & Data) =====
 router.get('/user/profile', authMiddleware, userController.getUserProfile);

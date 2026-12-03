@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { AlertCircle, ArrowRight } from 'lucide-react';
-import { ApiClientError } from '../services/api';
+import { AlertCircle, ArrowRight, Zap } from 'lucide-react';
+import { api, setAuthToken, ApiClientError } from '../services/api';
 import AppMark from '../components/AppMark';
+
+interface DevLoginResponse {
+  token: string
+  user: { id: string; name: string; email: string }
+}
 
 const Login: React.FC = () => {
   const navigate = useNavigate()
@@ -33,6 +38,24 @@ const Login: React.FC = () => {
         setError(err.message)
       } else {
         setError('Erro de conexão com o servidor')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleDevLogin = async () => {
+    try {
+      setError('')
+      setLoading(true)
+      const response = await api.post<DevLoginResponse>('/api/dev/login')
+      setAuthToken(response.token)
+      navigate('/')
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setError(err.message)
+      } else {
+        setError('Erro ao acessar modo dev — verifique se o backend está rodando em desenvolvimento.')
       }
     } finally {
       setLoading(false)
@@ -125,6 +148,18 @@ const Login: React.FC = () => {
               {loading ? 'Aguarde...' : isSignUp ? 'Criar conta' : 'Entrar'}
               {!loading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </span>
+          </button>
+
+          {/* Dev quick-access button — only visible in development builds */}
+          <button
+            type="button"
+            onClick={handleDevLogin}
+            disabled={loading}
+            className="w-full mt-3 flex items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--border)] px-4 py-2 text-xs font-ui text-[var(--text-tertiary)] hover:border-primary hover:text-primary transition-colors cursor-pointer"
+            aria-label="Entrar com conta de desenvolvimento"
+          >
+            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+            Acesso rápido (dev)
           </button>
         </form>
 
