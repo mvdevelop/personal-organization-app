@@ -20,10 +20,12 @@ export async function connectDB(): Promise<void> {
     await seedAchievements();
   } catch (error) {
     console.error('MongoDB connection error:', error);
-    // Don't crash in serverless — let the next request retry
-    if (env.nodeEnv !== 'production') {
+    // Development: don't crash — allow dev-only endpoints (e.g. /api/dev/login)
+    // to work without a database. Production should still fail fast.
+    if (env.nodeEnv === 'production') {
       process.exit(1);
     }
+    isConnected = false;
   }
 }
 

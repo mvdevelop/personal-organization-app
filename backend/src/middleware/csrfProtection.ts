@@ -91,7 +91,8 @@ export function csrfProtection(req: Request, res: Response, next: NextFunction):
   // Login and registration do not rely on an existing authentication cookie.
   // Exempting them also allows a first-time cross-origin client to establish
   // a session when the CSRF cookie has not been persisted yet.
-  if (req.method === 'POST' && ['/auth/login', '/auth/register'].includes(req.path)) {
+  // Dev login endpoint is also exempt — it's a temporary convenience path.
+  if (req.method === 'POST' && ['/auth/login', '/auth/register', '/dev/login'].includes(req.path)) {
     next();
     return;
   }
