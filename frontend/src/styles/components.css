@@ -711,7 +711,7 @@ button.sa-sync-status:disabled {
   padding: 9px 14px;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--sa-accent);
+  background: var(--sa-cta);
   color: #fff;
   font-size: 0.76rem;
   font-weight: 600;
@@ -721,7 +721,7 @@ button.sa-sync-status:disabled {
 }
 
 .sa-primary-btn:hover {
-  background: var(--sa-accent-2);
+  background: var(--sa-cta-hover);
   transform: translateY(-1px);
 }
 
