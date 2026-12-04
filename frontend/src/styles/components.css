@@ -2032,6 +2032,13 @@ button.sa-sync-status:disabled {
   color: var(--sa-accent);
 }
 
+/* Footer note inside a dashboard card */
+.dash-card-foot {
+  margin: 0.75rem 0 0;
+  color: var(--sa-text-3);
+  font-size: 0.72rem;
+}
+
 .dashboard-kpi {
   padding: 1rem;
   border-left-width: 3px;

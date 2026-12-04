@@ -9,6 +9,9 @@ interface DashboardCardProps {
   icon?: React.ReactNode
   href?: string
   actionLabel?: string
+  /** Custom action node (button, link, etc.). Renders instead of the default
+   *  arrow link; when absent and `href` is set, the default link is used. */
+  action?: React.ReactNode
   children: React.ReactNode
   className?: string
 }
@@ -30,6 +33,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
   icon,
   href,
   actionLabel = 'Ver detalhes',
+  action,
   children,
   className = '',
 }) => {
@@ -46,12 +50,12 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
           {description && <p className="dashboard-card__description">{description}</p>}
         </div>
       </div>
-      {href && (
+      {action ?? (href && (
         <Link to={href} className="dashboard-card__action" aria-label={`${actionLabel}: ${title}`}>
           <span className="sr-only">{actionLabel}</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Link>
-      )}
+      ))}
     </div>
     {children}
   </section>

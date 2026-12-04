@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { WEEKDAY_LABELS } from '../../data/dashboardDemo';
+import DashboardCard from '../ui/DashboardCard';
 
 const MONTH_FORMAT = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
 const SELECTED_FORMAT = new Intl.DateTimeFormat('pt-BR', {
@@ -46,86 +47,83 @@ const CalendarCard: React.FC<CalendarCardProps> = ({ today = new Date() }) => {
   const capitalizedMonth = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)
 
   return (
-    <section className="sa-card" aria-labelledby="dash-calendar-title">
-      <div className="sa-card-head">
-        <div>
-          <h2 className="sa-card-title" id="dash-calendar-title">
-            <span className="sa-glyph is-blue" aria-hidden="true"><CalendarDays /></span>
-            Calendário
-          </h2>
-          <p className="sa-card-sub">Uma visão simples dos seus dias</p>
-        </div>
-      </div>
-
-      <div className="cal-head">
-        <span className="cal-month">{capitalizedMonth}</span>
-        <div className="cal-nav">
-          <button
-            type="button"
-            className="sa-icon-btn"
-            onClick={() => changeMonth(-1)}
-            aria-label="Mês anterior"
-          >
-            <ChevronLeft />
-          </button>
-          <button
-            type="button"
-            className="sa-icon-btn"
-            onClick={() => changeMonth(1)}
-            aria-label="Próximo mês"
-          >
-            <ChevronRight />
-          </button>
-        </div>
-      </div>
-
-      <div className="cal-grid" role="grid" aria-label={`Calendário de ${monthLabel}`}>
-        {WEEKDAY_LABELS.map((label, index) => (
-          <div
-            key={`${label}-${index}`}
-            role="columnheader"
-            className="cal-dow"
-            aria-label={['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][index]}
-          >
-            {label}
-          </div>
-        ))}
-
-        {cells.map(cell => {
-          const classes = [
-            'cal-day',
-            cell.outside ? 'is-outside' : '',
-            cell.isToday ? 'is-today' : '',
-            cell.isSelected ? 'is-selected' : '',
-          ].filter(Boolean).join(' ')
-
-          return (
+    <DashboardCard
+      eyebrow="Agenda"
+      title="Calendário"
+      description="Uma visão simples dos seus dias"
+      icon={<CalendarDays className="w-5 h-5" />}
+    >
+      <div className="p-0">
+        <div className="cal-head">
+          <span className="cal-month">{capitalizedMonth}</span>
+          <div className="cal-nav">
             <button
-              key={cell.date.toISOString()}
               type="button"
-              role="gridcell"
-              className={classes}
-              aria-current={cell.isToday ? 'date' : undefined}
-              aria-selected={cell.isSelected}
-              aria-label={cell.date.toLocaleDateString('pt-BR', { dateStyle: 'full' })}
-              onClick={() => {
-                setSelected(startOfDay(cell.date))
-                if (cell.outside) {
-                  setMonthCursor(new Date(cell.date.getFullYear(), cell.date.getMonth(), 1))
-                }
-              }}
+              className="sa-icon-btn"
+              onClick={() => changeMonth(-1)}
+              aria-label="Mês anterior"
             >
-              {cell.date.getDate()}
+              <ChevronLeft />
             </button>
-          )
-        })}
-      </div>
+            <button
+              type="button"
+              className="sa-icon-btn"
+              onClick={() => changeMonth(1)}
+              aria-label="Próximo mês"
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        </div>
 
-      <div className="cal-foot">
-        <CalendarDays aria-hidden="true" />
-        <span>Selecionado: <strong>{SELECTED_FORMAT.format(selected)}</strong></span>
+        <div className="cal-grid" role="grid" aria-label={`Calendário de ${monthLabel}`}>
+          {WEEKDAY_LABELS.map((label, index) => (
+            <div
+              key={`${label}-${index}`}
+              role="columnheader"
+              className="cal-dow"
+              aria-label={['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][index]}
+            >
+              {label}
+            </div>
+          ))}
+
+          {cells.map(cell => {
+            const classes = [
+              'cal-day',
+              cell.outside ? 'is-outside' : '',
+              cell.isToday ? 'is-today' : '',
+              cell.isSelected ? 'is-selected' : '',
+            ].filter(Boolean).join(' ')
+
+            return (
+              <button
+                key={cell.date.toISOString()}
+                type="button"
+                role="gridcell"
+                className={classes}
+                aria-current={cell.isToday ? 'date' : undefined}
+                aria-selected={cell.isSelected}
+                aria-label={cell.date.toLocaleDateString('pt-BR', { dateStyle: 'full' })}
+                onClick={() => {
+                  setSelected(startOfDay(cell.date))
+                  if (cell.outside) {
+                    setMonthCursor(new Date(cell.date.getFullYear(), cell.date.getMonth(), 1))
+                  }
+                }}
+              >
+                {cell.date.getDate()}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="cal-foot">
+          <CalendarDays aria-hidden="true" />
+          <span>Selecionado: <strong>{SELECTED_FORMAT.format(selected)}</strong></span>
+        </div>
       </div>
-    </section>
+    </DashboardCard>
   )
 }
 

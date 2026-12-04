@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import {
   Trophy, Award, ListChecks, Repeat2, BookOpen, NotebookPen, Lock,
 } from 'lucide-react';
+import DashboardCard from '../ui/DashboardCard';
 
 const TIER_LABELS = [
   '', 'Iniciante', 'Aprendiz', 'Dedicado', 'Focado', 'Persistente',
@@ -85,15 +86,12 @@ const GamificationCard: React.FC<GamificationCardProps> = ({
   const unlockedCount = achievements.filter(a => a.unlocked).length
 
   return (
-    <section className="sa-card" aria-labelledby="dash-gamification-title">
-      <div className="sa-card-head">
-        <div>
-          <h2 className="sa-card-title" id="dash-gamification-title">
-            <span className="sa-glyph is-warning" aria-hidden="true"><Trophy /></span>
-            Nível — {tier}
-          </h2>
-          <p className="sa-card-sub">Continue construindo sua consistência</p>
-        </div>
+    <DashboardCard
+      eyebrow="Gamificação"
+      title={`Nível — ${tier}`}
+      description="Continue construindo sua consistência"
+      icon={<Trophy className="w-5 h-5" />}
+      action={
         <button
           type="button"
           className="sa-link-btn"
@@ -101,45 +99,47 @@ const GamificationCard: React.FC<GamificationCardProps> = ({
         >
           Ver todas
         </button>
-      </div>
+      }
+    >
+      <div className="p-0">
+        <div className="gam-xp">
+          <span><strong>{currentXp}</strong> XP de {nextLevelXp} XP</span>
+          <span>{xpPercent}%</span>
+        </div>
 
-      <div className="gam-xp">
-        <span><strong>{currentXp}</strong> XP de {nextLevelXp} XP</span>
-        <span>{xpPercent}%</span>
-      </div>
+        <div
+          className="sa-progress is-warning"
+          role="progressbar"
+          aria-label="Progresso de XP"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={xpPercent}
+        >
+          <span style={{ width: `${xpPercent}%` }} />
+        </div>
 
-      <div
-        className="sa-progress is-warning"
-        role="progressbar"
-        aria-label="Progresso de XP"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={xpPercent}
-      >
-        <span style={{ width: `${xpPercent}%` }} />
-      </div>
+        <div className="gam-achievements-head">
+          <span>Conquistas</span>
+        </div>
 
-      <div className="gam-achievements-head">
-        <span>Conquistas</span>
-      </div>
+        <div className="achievements">
+          {achievements.map(({ key, label, description, icon: Icon, unlocked }) => (
+            <div
+              key={key}
+              className={`achievement ${unlocked ? 'is-unlocked' : 'is-locked'}`}
+              title={`${label} — ${description}`}
+            >
+              {unlocked ? <Icon aria-hidden="true" /> : <Lock aria-hidden="true" />}
+              <span className="achievement-label">{label}</span>
+            </div>
+          ))}
+        </div>
 
-      <div className="achievements">
-        {achievements.map(({ key, label, description, icon: Icon, unlocked }) => (
-          <div
-            key={key}
-            className={`achievement ${unlocked ? 'is-unlocked' : 'is-locked'}`}
-            title={`${label} — ${description}`}
-          >
-            {unlocked ? <Icon aria-hidden="true" /> : <Lock aria-hidden="true" />}
-            <span className="achievement-label">{label}</span>
-          </div>
-        ))}
+        <p className="gam-foot">
+          {unlockedCount}/{totalAchievements || achievements.length} conquistas · {tasksCompleted} tarefas concluídas
+        </p>
       </div>
-
-      <p className="gam-foot">
-        {unlockedCount}/{totalAchievements || achievements.length} conquistas · {tasksCompleted} tarefas concluídas
-      </p>
-    </section>
+    </DashboardCard>
   )
 }
 

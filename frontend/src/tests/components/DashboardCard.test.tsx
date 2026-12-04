@@ -48,6 +48,29 @@ describe('DashboardCard Component', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
+  it('should render a custom action node instead of the default link', () => {
+    renderWithRouter(
+      <DashboardCard
+        {...defaultProps}
+        action={<button type="button">Ver todas</button>}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Ver todas' })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('should prefer custom action over the default href link', () => {
+    renderWithRouter(
+      <DashboardCard
+        {...defaultProps}
+        href="/tasks"
+        action={<button type="button">Ver todas</button>}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Ver todas' })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('should generate accessible heading id from title', () => {
     renderWithRouter(<DashboardCard {...defaultProps} />);
     const heading = screen.getByText('Minha Tarefa');
