@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../hooks/redux';
 import { fetchTasks, createTask, updateTask, deleteTask, toggleTask, setFilter, clearError, type Task, type CreateTaskInput, type UpdateTaskInput } from '../store/slices/tasksSlice';
 import TaskCard from '../components/TaskCard';
+import VirtualGrid from '../components/VirtualGrid';
 import TaskModal from '../components/TaskModal';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
@@ -208,18 +209,19 @@ const Tasks: React.FC = () => {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredTasks.map(task => (
+        <VirtualGrid
+          items={filteredTasks}
+          keyFor={task => task.id}
+          renderItem={task => (
             <TaskCard
-              key={task.id}
               task={task}
               onToggle={handleToggleTask}
               onEdit={handleEdit}
               onDelete={handleDelete}
               deleting={deletingId === task.id}
             />
-          ))}
-        </div>
+          )}
+        />
       )}
 
       <TaskModal
