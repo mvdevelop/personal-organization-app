@@ -182,6 +182,20 @@ export async function logout(req: Request, res: Response, next: NextFunction): P
 
 export async function me(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
+    // Dev-only tokens (issued by /api/dev/login) reference a synthetic user
+    // that does not exist in MongoDB. Answer with the payload data directly
+    // so the session restore succeeds even when the database is unavailable.
+    if (req.user!.dev && env.nodeEnv !== 'production') {
+      const now = new Date().toISOString();
+      res.json({
+        id: req.user!.userId,
+        name: 'Usuário Dev',
+        email: req.user!.email,
+        createdAt: now,
+      });
+      return;
+    }
+
     const user = await User.findById(req.user!.userId);
     if (!user) {
       throw new AppError('Usuário não encontrado', 404);

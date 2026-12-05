@@ -1,18 +1,21 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import crypto from 'crypto';
+import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 const DEV_USER = { name: 'Usuário Dev', email: 'dev@orgapp.local' };
-// Stable userId so the same process issues consistent tokens across requests
+// Stable userId for the process lifetime. MUST be a valid Mongo ObjectId:
+// Mongoose throws CastError on UUID-format ids, which the error handler
+// maps to 400 ("ID inválido") and breaks the /api/auth/me session restore.
 let _devUserId = '';
 
 /**
- * Generate a JWT token for a given user.
+ * Generate a JWT token for the dev user. The `dev` claim lets handlers
+ * (e.g. /api/auth/me) answer with the synthetic user without MongoDB.
  */
 function generateDevToken(userId: string, email: string): string {
-  return jwt.sign({ userId, email }, env.jwtSecret, {
+  return jwt.sign({ userId, email, dev: true }, env.jwtSecret, {
     expiresIn: env.jwtExpiresIn as any,
   });
 }
@@ -34,7 +37,7 @@ export function devLogin(req: Request, res: Response, next: NextFunction): void 
     }
 
     if (!_devUserId) {
-      _devUserId = crypto.randomUUID();
+      _devUserId = new mongoose.Types.ObjectId().toHexString();
     }
 
     const token = generateDevToken(_devUserId, DEV_USER.email);

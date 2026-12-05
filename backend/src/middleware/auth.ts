@@ -6,6 +6,8 @@ import { COOKIE_NAME } from '../utils/cookies.js';
 export interface JwtPayload {
   userId: string
   email: string
+  /** Present when the token was issued by the dev-only /api/dev/login route */
+  dev?: boolean
 }
 
 declare global {
