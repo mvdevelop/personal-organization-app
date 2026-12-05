@@ -30,7 +30,7 @@ function generateDevToken(userId: string, email: string): string {
  * Returns 404 immediately if NODE_ENV === 'production'.
  * @security NO_SECURITY — remove this file before shipping to production.
  */
-export function devLogin(req: Request, res: Response, next: NextFunction): void {
+export function devLogin(_req: Request, res: Response, next: NextFunction): void {
   try {
     if (env.nodeEnv === 'production') {
       throw new AppError('Rota de desenvolvimento não disponível em produção', 404);

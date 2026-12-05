@@ -171,7 +171,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
  *       401:
  *         description: Não autenticado
  */
-export async function logout(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function logout(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     clearAuthCookie(res);
     res.json({ message: 'Logout realizado com sucesso' });

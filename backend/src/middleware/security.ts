@@ -1,57 +1,10 @@
 import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { Request, Response, NextFunction } from 'express';
-import { isIP } from 'net';
-import { env } from '../config/env.js';
 
 /**
  * Rate limiter em múltiplas camadas para segurança aprimorada
  */
-
-/**
- * Rate limiter avançado de IP com backoff exponencial e blacklist.
- *
- * Security note: The `skip` function previously bypassed rate limiting
- * for private IPs (192.168.*, 10.*, 127.*). This was a CWE-693
- * (Protection Mechanism Failure) — an attacker could spoof a private
- * IP via X-Forwarded-For to bypass rate limits.
- *
- * Private IP bypass should ONLY be in development (NODE_ENV !== 'production').
- */
-const advancedRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 100, // Limite padrão
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Muitas requisições de um único IP. Tente novamente mais tarde.' },
-  // Custom handlers para diferentes estágios
-  handler: (req, res) => {
-    const ip = req.ip || req.connection.remoteAddress;
-
-    // Logar tentativa de rate limit WITHOUT exposing PII (IP is hashed)
-    console.warn(`[SECURITY][WARN] Rate limit excedido - req:${req.get('X-Request-ID') || 'unknown'}`, {
-      url: req.originalUrl,
-      ip_hash: crypto.createHash('sha256').update(ip || '').digest('hex').substring(0, 16),
-    });
-
-    // Adicionar header para retry delay sugerido
-    const retryAfter = Math.ceil(15 * 60 / 60); // 15 minutos convertido para horas
-    res.set('Retry-After', retryAfter.toString());
-
-    res.status(429).json({
-      error: 'Muitas requisições',
-      message: 'Limite de taxa excedido. Tente novamente em 15 minutos.',
-      retryAfter: '15 minutos',
-      requestId: req.get('X-Request-ID') || 'unknown',
-    });
-  },
-  // Implementar backoff exponencial para exceeds
-  keyGenerator: (req): string => {
-    return (req as any).ip || (req as any).connection?.remoteAddress || 'unknown';
-  },
-  // Custom score de risco para identificação de bots
-  skipSuccessfulRequests: true, // Contabilizar apenas falhas
-});
 
 /**
  * Middleware avançado de rate limiting específico para autenticação
@@ -79,7 +32,6 @@ export const authRateLimiter = rateLimit({
     return ip;
   },
   handler: (req, res) => {
-    const body = req.body as any;
     // Log WITHOUT email PII — only log that auth rate limit triggered
     console.warn(`[SECURITY][WARN] Auth rate limit excedido - req:${req.get('X-Request-ID') || 'unknown'}`, {
       url: req.originalUrl,
@@ -129,48 +81,9 @@ export const dataModificationLimiter = rateLimit({
 });
 
 /**
- * Middleware para detecção de IP suspeito e blacklist
- */
-function isSuspiciousIP(ip: string): boolean {
-  if (!ip) return false;
-
-  // Lista de padrões suspeitos (seria armazenada em Redis/Banco de dados em produção)
-  const suspiciousPatterns = [
-    /^192\.168\./, // IP privado
-    /^10\./, // IP privado
-    /^127\./, // Loopback
-    /^172\.(1[6-9]|2[0-9]|3[01])\./, // IP privado
-    /.*\.tor\.exit/, // Nós de saída Tor
-    /.*\.onion$/, // Réde onion
-  ];
-
-  // Validar formato do IP
-  if (!isValidIP(ip)) {
-    return true;
-  }
-
-  // Verificar padrões suspeitos
-  for (const pattern of suspiciousPatterns) {
-    if (pattern.test(ip)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-/**
- * Validar formato do IP
- */
-function isValidIP(ip: string): boolean {
-  if (!ip) return false;
-  return isIP(ip) !== 0; // 0 significa inválido
-}
-
-/**
  * Middleware de limpeza de cabeçalhos de requisição
  */
-export const headerSanitizer = (req: Request, res: Response, next: NextFunction): void => {
+export const headerSanitizer = (req: Request, _res: Response, next: NextFunction): void => {
   // Remover cabeçalhos potencialmente perigosos
   const dangerousHeaders = [
     'x-forwarded-for', // Pode ser spoofado
@@ -207,7 +120,7 @@ export const headerSanitizer = (req: Request, res: Response, next: NextFunction)
 /**
  * Middleware de validação de DNS para prevenir SSRF
  */
-export const dnsValidation = (req: Request, res: Response, next: NextFunction): void => {
+export const dnsValidation = (req: Request, _res: Response, next: NextFunction): void => {
   const url = req.body?.url || req.query?.url || '';
 
   if (!url || typeof url !== 'string') {
@@ -244,58 +157,3 @@ export const dnsValidation = (req: Request, res: Response, next: NextFunction): 
   next();
 };
 
-/**
- * Middleware de logging de segurança.
- *
- * Security: Logs are written WITHOUT PII (userId, full IP addresses are hashed).
- * This prevents accidental exposure of user data in log aggregators.
- *
- * @see https://owasp.org/www-community/controls/Logging_and_Error_Handling
- * @see CWE-532: Insertion of Sensitive Information into Log File
- */
-
-/**
- * Hash an IP address using a one-way hash (SHA-256 + truncation)
- * to preserve correlation while preventing IP enumeration from logs.
- */
-function hashIp(ip: string | undefined): string {
-  if (!ip) return 'unknown';
-  return crypto.createHash('sha256').update(ip).digest('hex').substring(0, 16);
-}
-
-const securityLogger = (req: Request, res: Response, next: NextFunction): void => {
-  const startTime = Date.now();
-
-  // Gerar ID de requisição único para rastreamento
-  const requestId = req.get('X-Request-ID') || crypto.randomUUID();
-  res.setHeader('X-Request-ID', requestId);
-
-  // Interceptar respostas de erro
-  res.on('finish', () => {
-    const duration = Date.now() - startTime;
-    const statusCode = res.statusCode;
-
-    // Log WITHOUT userId (PII) or full IP (hashed for correlation only)
-    const logData = {
-      requestId,
-      method: req.method,
-      url: req.originalUrl,
-      statusCode,
-      duration_ms: duration,
-      ip_hash: hashIp(req.ip),
-      user_agent: req.get('User-Agent'),
-      // Note: user-agent may contain PII in some cases, consider stripping
-      referrer: req.get('Referrer'),
-    };
-
-    if (statusCode >= 500) {
-      console.error(`[SECURITY][ERROR] ${statusCode} - ${req.method} ${req.originalUrl} - ${duration}ms - req:${requestId}`, logData);
-    } else if (statusCode >= 400) {
-      console.warn(`[SECURITY][WARN] ${statusCode} - ${req.method} ${req.originalUrl} - ${duration}ms - req:${requestId}`, logData);
-    } else {
-      console.log(`[SECURITY][INFO] ${statusCode} - ${req.method} ${req.originalUrl} - ${duration}ms - req:${requestId}`, logData);
-    }
-  });
-
-  next();
-};

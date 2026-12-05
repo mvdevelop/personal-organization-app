@@ -1,5 +1,5 @@
-import { UserStats, calculateLevel, xpForLevel, type IUserStats } from '../models/UserStats.js';
-import { Achievement, type IAchievement } from '../models/Achievement.js';
+import { UserStats, calculateLevel, type IUserStats } from '../models/UserStats.js';
+import { Achievement } from '../models/Achievement.js';
 import { Task } from '../models/Task.js';
 import { Habit, HabitLog } from '../models/Habit.js';
 import { Goal } from '../models/Goal.js';

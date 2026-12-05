@@ -1,5 +1,4 @@
 import mongoose, { Schema, type Document } from 'mongoose';
-import { toJSONTransform } from '../utils/toJSON.js';
 
 export type AIProviderType = 'openrouter' | 'openai' | 'anthropic' | 'google'
 

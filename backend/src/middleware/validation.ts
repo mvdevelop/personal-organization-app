@@ -6,7 +6,7 @@ import { AppError } from './errorHandler.js';
  * Middleware de validação avançada com sanitização
  */
 export const validate = (validations: any[]) => {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     // Executar todas as validações
     for (const validation of validations) {
       try {
@@ -173,7 +173,7 @@ export const csrfProtection = (req: Request, res: Response, next: NextFunction):
 /**
  * Middleware de sanitização de corpo para grandes cargas úteis
  */
-export const bodySanitizer = (req: Request, res: Response, next: NextFunction): void => {
+export const bodySanitizer = (req: Request, _res: Response, next: NextFunction): void => {
   // Limitar tamanho do corpo
   const contentLength = parseInt(req.get('content-length') || '0');
   if (contentLength > 10 * 1024 * 1024) { // 10MB

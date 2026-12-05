@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { Task } from '../models/Task.js';
 import { Habit, HabitLog } from '../models/Habit.js';
 import { Goal } from '../models/Goal.js';
-import { Subject, StudySession } from '../models/Subject.js';
+import { StudySession } from '../models/Subject.js';
 import { Note } from '../models/Note.js';
 
 type Period = '7d' | '30d' | '90d' | '365d';

@@ -5,7 +5,7 @@ import { Habit, HabitLog } from '../models/Habit.js';
 import { Goal } from '../models/Goal.js';
 import { Subject, StudySession } from '../models/Subject.js';
 import { Note } from '../models/Note.js';
-import { getBestStreak, calculateAllStreaks } from '../services/streakService.js';
+import { calculateAllStreaks } from '../services/streakService.js';
 
 export async function getDashboardData(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

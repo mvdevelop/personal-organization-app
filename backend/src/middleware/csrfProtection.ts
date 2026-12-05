@@ -66,7 +66,7 @@ function tokensMatch(expected: string, received: string): boolean {
  * The cookie is NOT httpOnly (frontend JS needs to read it to send in header).
  * The cookie IS signed (can't be forged).
  */
-export function setCsrfToken(req: Request, res: Response): string {
+export function setCsrfToken(res: Response): string {
   const token = createToken();
   // Set cookie with signed value
   res.cookie(CSRF_COOKIE_NAME, token, {
@@ -101,7 +101,7 @@ export function csrfProtection(req: Request, res: Response, next: NextFunction):
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     // Ensure CSRF cookie exists for initial GET requests
     if (!req.cookies?.[CSRF_COOKIE_NAME]) {
-      const token = setCsrfToken(req, res);
+      const token = setCsrfToken(res);
       req.cookies = req.cookies || {};
       req.cookies[CSRF_COOKIE_NAME] = token;
     }
@@ -133,7 +133,7 @@ export function csrfTokenHandler(req: Request, res: Response) {
   const shouldRotate = req.query.refresh === '1';
   const token = !shouldRotate && req.cookies?.[CSRF_COOKIE_NAME]
     ? req.cookies[CSRF_COOKIE_NAME]
-    : setCsrfToken(req, res);
+    : setCsrfToken(res);
   res.json({ csrfToken: token });
 }
 

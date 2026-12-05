@@ -2,10 +2,9 @@ import { Request, Response, NextFunction } from 'express';
 import { Task } from '../models/Task.js';
 import { Habit, HabitLog } from '../models/Habit.js';
 import { Goal } from '../models/Goal.js';
-import { Subject, StudySession } from '../models/Subject.js';
+import { StudySession } from '../models/Subject.js';
 import { SmartLifeOSPlan } from '../models/SmartLifeOSPlan.js';
 import { SmartLifeOSSession } from '../models/SmartLifeOSSession.js';
-import { User } from '../models/User.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getCached, setCache, cacheKey } from '../utils/cache.js';
 
@@ -227,10 +226,9 @@ export async function getDailyPlan(req: Request, res: Response, next: NextFuncti
 
     // If no plan exists, create a simple one based on current tasks
     if (!plan) {
-      const [tasks, habits, studies] = await Promise.all([
+      const [tasks, habits] = await Promise.all([
         Task.find({ userId, completed: false }).sort({ priority: -1 }).limit(5),
         Habit.find({ userId, frequency: 'daily' }).limit(3),
-        StudySession.find({ userId, date: { $gte: today } }).limit(2),
       ]);
 
       const actions: any[] = [];

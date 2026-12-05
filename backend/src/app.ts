@@ -58,7 +58,7 @@ app.use(cors(corsOptions));
 
 // HSTS — enforce HTTPS in production (only over TLS)
 if (env.nodeEnv === 'production') {
-  app.use((req: Request, res: Response, next: NextFunction) => {
+  app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
     next();
   });

@@ -5,9 +5,8 @@ import { AIAudit } from '../models/AIAudit.js';
 import { encrypt, decrypt } from '../utils/encryption.js';
 import { Task } from '../models/Task.js';
 import { Note } from '../models/Note.js';
-import { Habit, HabitLog } from '../models/Habit.js';
+import { Habit } from '../models/Habit.js';
 import { Goal } from '../models/Goal.js';
-import { Subject } from '../models/Subject.js';
 import { User } from '../models/User.js';
 import {
   chatWithAI,
