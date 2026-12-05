@@ -59,14 +59,12 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: |
-          cd backend && npm ci
-          cd ../frontend && npm ci
+        # Install at the workspace root so the single canonical lockfile is used
+        run: npm ci
 
       - name: Run npm audit
-        run: |
-          cd backend && npm audit --audit-level=moderate || true
-          cd ../frontend && npm audit --audit-level=moderate || true
+        # Audit the whole workspace tree from the root lockfile
+        run: npm audit --audit-level=moderate || true
 
   # === DAST: Dynamic Analysis (OWASP ZAP) ===
   dast:
@@ -85,10 +83,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          # Workspace monorepo — the canonical lockfile is at the repo root
+          cache-dependency-path: package-lock.json
 
-      - name: Install backend dependencies
-        working-directory: backend
+      - name: Install dependencies
+        # Install at the workspace root so the single canonical lockfile is used
         run: npm ci
 
       - name: Type-check backend

@@ -530,9 +530,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
+          # Workspace monorepo — single canonical lockfile at the repo root
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: |
