@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
-import { createNote, updateNote, fetchNotes, deleteNote, type Note, type CreateNoteInput } from '../store/slices/notesSlice';
+import {
+  useNotes,
+  useCreateNote,
+  useUpdateNote,
+  useDeleteNote,
+} from '../hooks/useNotes';
+import type { Note, CreateNoteInput, UpdateNoteInput } from '../types/notes';
 import NoteModal from '../components/NoteModal';
-import type { UpdateNoteInput } from '../store/slices/notesSlice';
 import { ApiClientError } from '../services/api';
 import { useCallback } from 'react';
 
@@ -12,25 +16,24 @@ function getErrorMessage(error: unknown): string {
 }
 import NoteCard from '../components/NoteCard';
 import PageHeader from '../components/ui/PageHeader';
-import SearchInput from '../components/ui/SearchInput';
-import Button from '../components/ui/Button';
-import EmptyState from '../components/ui/EmptyState';
-import LoadingSpinner from '../components/ui/LoadingSpinner';
-import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { SearchInput } from '../components/ui/SearchInput';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { StickyNote, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const Notes: React.FC = () => {
-  const dispatch = useAppDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { notes, loading, error } = useAppSelector(state => state.notes);
+  const { data: notes = [], isPending: loading, error } = useNotes();
+  const createNote = useCreateNote();
+  const updateNote = useUpdateNote();
+  const deleteNote = useDeleteNote();
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    dispatch(fetchNotes());
-  }, [dispatch]);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -50,24 +53,24 @@ const Notes: React.FC = () => {
     setSaving(true)
     try {
       if (editingNote) {
-        await dispatch(updateNote({ id: editingNote.id, data: data as UpdateNoteInput })).unwrap()
+        await updateNote.mutateAsync({ id: editingNote.id, data: data as UpdateNoteInput })
         toast.success('Nota atualizada!')
       } else {
-        await dispatch(createNote(data)).unwrap()
+        await createNote.mutateAsync(data)
         toast.success('Nota criada!')
       }
       setIsModalOpen(false)
       setEditingNote(null)
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error))
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     } finally {
       setSaving(false)
     }
-  }, [dispatch, editingNote]);
+  }, [editingNote, createNote, updateNote]);
 
   useEffect(() => {
     if (error) {
-      toast.error(error);
+      toast.error(error.message || 'Erro ao carregar notas');
     }
   }, [error]);
 
@@ -96,7 +99,7 @@ const Notes: React.FC = () => {
               className="px-3 py-1 rounded bg-red-500 hover:bg-red-600 text-white text-sm font-medium"
               onClick={async () => {
                 try {
-                  await dispatch(deleteNote(id)).unwrap();
+                  await deleteNote.mutateAsync(id);
                   toast.success('Nota removida!');
                 } catch {
                   toast.error('Não foi possível remover a nota.');
@@ -122,11 +125,11 @@ const Notes: React.FC = () => {
     return <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800 dark:bg-red-900/20 dark:border-red-700 dark:text-red-200">
       <div className="flex items-center gap-2">
         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L10 10.586l2.293-2.293a1 1 0 11.414 1.414L11.414 12l2.293 2.293a1 1 0 11-1.414 1.414L10 13.414l-2.293 2.293a1 1 0 01-1.414-1.414L8.586 12 6.293 9.707a1 1 0 01 1.414-1.414L9.414 10l2.293-2.293z" clipRule="evenodd" />
+          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L10 10.586l2.293-2.293a1 1 0 11.414-.414L11.414 12l2.293 2.293a1 1 0 11-1.414 1.414L10 13.414l-1.414 1.414a1 1 0 11-1.414-1.414L8.586 12 6.293 9.707a1 1 0 11 1.414-1.414L9.414 10l1.293-1.293z" clipRule="evenodd" />
         </svg>
-        <span>{error}</span>
+        <span>{error instanceof Error ? error.message : 'Erro ao carregar notas'}</span>
       </div>
-    </div>;
+    </div>
   }
 
   return (

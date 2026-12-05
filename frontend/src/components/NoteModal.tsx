@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { isLightColor } from '../utils/color';
-import type { Note } from '../store/slices/notesSlice';
+import type { Note, CreateNoteInput } from '../types/notes';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 
@@ -20,7 +20,7 @@ const NOTE_COLORS = [
 interface NoteModalProps {
   isOpen: boolean
   onClose: () => void
-  onSave: (data: { title: string; content: string; color: string }) => void
+  onSave: (data: CreateNoteInput) => void
   editingNote?: Note | null
 }
 

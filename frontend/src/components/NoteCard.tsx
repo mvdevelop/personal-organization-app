@@ -1,7 +1,7 @@
 import React from 'react';
 import { Edit2, Trash2 } from 'lucide-react';
 import { isLightColor } from '../utils/color';
-import type { Note } from '../store/slices/notesSlice';
+import type { Note } from '../types/notes';
 
 interface NoteCardProps {
   note: Note
