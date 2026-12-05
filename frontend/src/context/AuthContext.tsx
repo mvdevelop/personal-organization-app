@@ -53,6 +53,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUser(user)
   }
 
+  /**
+   * Apply a session that was established by a separate API call (the dev
+   * quick-access button in Login.tsx). Keeps the context in sync so
+   * ProtectedRoute does not bounce the user back to /sign-in.
+   */
+  const signInWithSession = (nextUser: User, token: string) => {
+    setAuthToken(token)
+    setUser(nextUser)
+  }
+
   const signOut = async () => {
     try {
       await api.post('/api/auth/logout')
@@ -71,6 +81,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isLoaded,
         signIn,
         signUp,
+        signInWithSession,
         signOut,
       }}
     >

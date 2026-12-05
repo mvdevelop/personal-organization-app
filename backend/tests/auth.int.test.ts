@@ -168,6 +168,35 @@ describe('Auth Controller', () => {
     });
   });
 
+  describe('POST /api/dev/login (dev-only quick access)', () => {
+    it('should return a token with a valid ObjectId userId (no MongoDB required)', async () => {
+      const res = await request(app).post('/api/dev/login');
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty('token');
+      expect(res.body.user.id).toMatch(/^[0-9a-f]{24}$/);
+      // Decode the token and confirm the claim shape used by authMiddleware
+      const decoded = jwt.verify(res.body.token, env.jwtSecret) as {
+        userId: string; email: string; dev: boolean
+      };
+      expect(decoded.dev).toBe(true);
+      expect(decoded.userId).toBe(res.body.user.id);
+    });
+
+    it('should let GET /api/auth/me restore the synthetic dev session', async () => {
+      const login = await request(app).post('/api/dev/login');
+      const me = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${login.body.token}`);
+
+      // Without a real user document in Mongo, the dev handler must answer
+      // 200 with the synthetic user instead of a Mongoose CastError (400).
+      expect(me.status).toBe(200);
+      expect(me.body.email).toBe(login.body.user.email);
+      expect(me.body.id).toBe(login.body.user.id);
+    });
+  });
+
   describe('Token security', () => {
     it('should generate valid JWT with correct payload', async () => {
       const user = await User.create({

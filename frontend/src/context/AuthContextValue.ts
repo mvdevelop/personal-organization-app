@@ -7,6 +7,8 @@ export interface AuthContextType {
   isLoaded: boolean
   signIn: (email: string, password: string) => Promise<void>
   signUp: (name: string, email: string, password: string) => Promise<void>
+  /** Apply an already-issued session (dev quick access) without re-authenticating */
+  signInWithSession: (user: User, token: string) => void
   signOut: () => Promise<void>
 }
 

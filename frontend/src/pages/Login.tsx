@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { AlertCircle, ArrowRight, Zap } from 'lucide-react';
-import { api, setAuthToken, ApiClientError } from '../services/api';
+import { api, ApiClientError } from '../services/api';
 import AppMark from '../components/AppMark';
 
 interface DevLoginResponse {
@@ -12,7 +12,7 @@ interface DevLoginResponse {
 
 const Login: React.FC = () => {
   const navigate = useNavigate()
-  const { signIn, signUp } = useAuth()
+  const { signIn, signUp, signInWithSession } = useAuth()
 
   const [isSignUp, setIsSignUp] = useState(false)
   const [name, setName] = useState('')
@@ -49,7 +49,9 @@ const Login: React.FC = () => {
       setError('')
       setLoading(true)
       const response = await api.post<DevLoginResponse>('/api/dev/login')
-      setAuthToken(response.token)
+      // Apply the session to the auth context so ProtectedRoute sees the
+      // signed-in state immediately (without waiting for a /auth/me restore).
+      signInWithSession(response.user, response.token)
       navigate('/')
     } catch (err) {
       if (err instanceof ApiClientError) {
