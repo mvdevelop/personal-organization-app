@@ -1,12 +1,5 @@
-import React, { useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
-import {
-  fetchTrends,
-  fetchHabitAnalytics,
-  fetchStudyAnalytics,
-  fetchMetrics,
-  setPeriod,
-} from '../store/slices/analyticsSlice';
+import React, { useState } from 'react';
+import { useAnalytics } from '../hooks/useAnalytics';
 import type { AnalyticsPeriod } from '../types/analytics';
 import PageHeader from '../components/ui/PageHeader';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
@@ -18,20 +11,11 @@ import { StudyDistributionChart } from '../components/analytics/StudyDistributio
 import { Download, BarChart3 } from 'lucide-react';
 
 const Analytics: React.FC = () => {
-  const dispatch = useAppDispatch();
-  const { trends, habits, studies, metrics, selectedPeriod, loading, error } = useAppSelector(
-    (s) => s.analytics
-  );
-
-  useEffect(() => {
-    dispatch(fetchTrends(selectedPeriod));
-    dispatch(fetchHabitAnalytics(selectedPeriod));
-    dispatch(fetchStudyAnalytics(selectedPeriod));
-    dispatch(fetchMetrics(selectedPeriod));
-  }, [selectedPeriod, dispatch]);
+  const [selectedPeriod, setSelectedPeriod] = useState<AnalyticsPeriod>('30d');
+  const { trends, habits, studies, metrics, loading, error } = useAnalytics(selectedPeriod);
 
   const handlePeriodChange = (period: AnalyticsPeriod) => {
-    dispatch(setPeriod(period));
+    setSelectedPeriod(period);
   };
 
   const handleExport = async (format: 'csv' | 'json') => {
@@ -69,7 +53,7 @@ const Analytics: React.FC = () => {
         />
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 text-red-700 dark:text-red-300">
           <p className="font-semibold">Erro ao carregar dados</p>
-          <p className="text-sm">{error}</p>
+          <p className="text-sm">{error instanceof Error ? error.message : 'Erro inesperado'}</p>
         </div>
       </div>
     );
@@ -112,21 +96,21 @@ const Analytics: React.FC = () => {
         <PeriodSelector selected={selectedPeriod} onChange={handlePeriodChange} />
       </div>
 
-      {loading ? (
+      {loading && !trends ? (
         <LoadingSpinner size="lg" text="Carregando dados de analytics..." />
       ) : (
         <>
           {/* Productivity Metrics */}
-          <ProductivityMetrics data={metrics} loading={loading} />
+          <ProductivityMetrics data={metrics ?? null} loading={loading} />
 
           {/* Main Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <TaskTrendsChart data={trends} loading={loading} />
-            <StudyDistributionChart data={studies} loading={loading} />
+            <TaskTrendsChart data={trends ?? null} loading={loading} />
+            <StudyDistributionChart data={studies ?? null} loading={loading} />
           </div>
 
           {/* Habit Consistency */}
-          <HabitConsistencyChart data={habits} loading={loading} />
+          <HabitConsistencyChart data={habits ?? null} loading={loading} />
 
           {/* Footer */}
           <div className="text-center text-sm text-gray-600 dark:text-gray-400 py-6 border-t dark:border-gray-700">

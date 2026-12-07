@@ -1,17 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
+import React, { useState } from 'react';
 import {
-  fetchAISettings,
-  saveProviderConfig,
-  deleteProvider,
-  testProviderConnection,
-  clearTestConnection,
-  type AIProviderConfig,
-  type AIProviderType,
-} from '../store/slices/aiSettingsSlice';
+  useAISettings,
+  useSaveProviderConfig,
+  useDeleteProvider,
+  useTestProviderConnection,
+} from '../hooks/useAISettings';
+import type { AIProviderConfig, AIProviderType, TestConnectionResult } from '../types/ai';
+import { ApiClientError } from '../services/api';
 
 function getErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback
+  return error instanceof ApiClientError || error instanceof Error ? error.message : fallback
 }
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
@@ -35,8 +33,13 @@ const DEFAULT_MODELS: Record<string, string> = {
 }
 
 const Settings: React.FC = () => {
-  const dispatch = useAppDispatch()
-  const { providers, loading, error, testConnectionResult } = useAppSelector(s => s.aiSettings)
+  const { data: settings, isPending: loading, error } = useAISettings()
+  const saveProviderConfig = useSaveProviderConfig()
+  const deleteProvider = useDeleteProvider()
+  const testConnection = useTestProviderConnection()
+
+  const providers = settings?.providers ?? []
+
   const [showAddModal, setShowAddModal] = useState(false)
   const [editingProvider, setEditingProvider] = useState<AIProviderType | null>(null)
   const [formData, setFormData] = useState({
@@ -44,32 +47,31 @@ const Settings: React.FC = () => {
     apiKey: '',
     model: '',
   })
-
-  useEffect(() => {
-    dispatch(fetchAISettings())
-  }, [dispatch])
+  // Estado transitório local — substitui clearTestConnection do slice
+  const [testConnectionResult, setTestConnectionResult] = useState<TestConnectionResult | null>(null)
+  const [testing, setTesting] = useState(false)
 
   const handleOpenAdd = () => {
     setEditingProvider(null)
     setFormData({ type: 'openrouter', apiKey: '', model: DEFAULT_MODELS.openrouter })
     setShowAddModal(true)
-    dispatch(clearTestConnection())
+    setTestConnectionResult(null)
   }
 
   const handleEdit = (provider: AIProviderConfig) => {
     setEditingProvider(provider.type)
     setFormData({ type: provider.type, apiKey: '', model: provider.model })
     setShowAddModal(true)
-    dispatch(clearTestConnection())
+    setTestConnectionResult(null)
   }
 
   const handleDelete = async (type: AIProviderType) => {
     if (!confirm('Remover este provedor de IA? Suas chaves serão excluídas.')) return
     try {
-      await dispatch(deleteProvider(type)).unwrap()
+      await deleteProvider.mutateAsync(type)
       toast.success('Provedor removido')
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Erro ao remover provedor'))
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Erro ao remover provedor'))
     }
   }
 
@@ -79,20 +81,23 @@ const Settings: React.FC = () => {
       return
     }
 
+    setTesting(true)
     try {
-      const result = await dispatch(testProviderConnection({
-        type: formData.type as AIProviderType,
+      const result = await testConnection.mutateAsync({
+        type: formData.type,
         apiKey: formData.apiKey,
         model: formData.model,
-      })).unwrap()
-
+      })
+      setTestConnectionResult(result)
       if (result.success) {
         toast.success('Conexão bem-sucedida!')
       } else {
-        toast.error(`Falha: ${result.error}`)
+        toast.error(`Falha: ${result.error ?? 'falha desconhecida'}`)
       }
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Erro ao testar conexão'))
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Erro ao testar conexão'))
+    } finally {
+      setTesting(false)
     }
   }
 
@@ -105,18 +110,18 @@ const Settings: React.FC = () => {
     }
 
     try {
-      await dispatch(saveProviderConfig({
-        type: formData.type as AIProviderType,
+      await saveProviderConfig.mutateAsync({
+        type: formData.type,
         apiKey: formData.apiKey,
         model: formData.model,
         isDefault: providers.length === 0 || !editingProvider,
-      })).unwrap()
+      })
 
       toast.success(editingProvider ? 'Provedor atualizado' : 'Provedor salvo')
       setShowAddModal(false)
       setFormData({ type: 'openrouter' as AIProviderType, apiKey: '', model: '' })
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Erro ao salvar'))
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Erro ao salvar'))
     }
   }
 
@@ -205,11 +210,16 @@ const Settings: React.FC = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => {
-                      void dispatch(saveProviderConfig({
-                        type: provider.type,
-                        isEnabled: !provider.isEnabled,
-                      })).unwrap().then(() => toast.success(provider.isEnabled ? 'Provedor desativado' : 'Provedor ativado')).catch((error: unknown) => toast.error(getErrorMessage(error, 'Erro ao alterar status')))
+                    onClick={async () => {
+                      try {
+                        await saveProviderConfig.mutateAsync({
+                          type: provider.type,
+                          isEnabled: !provider.isEnabled,
+                        })
+                        toast.success(provider.isEnabled ? 'Provedor desativado' : 'Provedor ativado')
+                      } catch (err) {
+                        toast.error(getErrorMessage(err, 'Erro ao alterar status'))
+                      }
                     }}
                   >
                     {provider.isEnabled ? 'Desativar' : 'Ativar'}
@@ -243,7 +253,7 @@ const Settings: React.FC = () => {
                   model: DEFAULT_MODELS[newType] || '',
                   apiKey: '',
                 }))
-                dispatch(clearTestConnection())
+                setTestConnectionResult(null)
               }}
               className="select-retro w-full px-3 py-2"
             >
@@ -277,9 +287,9 @@ const Settings: React.FC = () => {
               variant={testConnectionResult?.success ? 'ghost' : 'secondary'}
               size="sm"
               onClick={handleTestConnection}
-              disabled={loading || !formData.apiKey}
+              disabled={loading || testing || !formData.apiKey}
             >
-              {loading ? (
+              {testing ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
               ) : testConnectionResult?.success ? (
                 <Check className="w-4 h-4 text-success" />
@@ -298,7 +308,7 @@ const Settings: React.FC = () => {
             }`}>
               {testConnectionResult.success
                 ? 'Conexão verificada com sucesso!'
-                : `Erro: ${testConnectionResult.error}`}
+                : `Erro: ${testConnectionResult.error ?? 'falha desconhecida'}`}
             </div>
           )}
 
@@ -320,7 +330,7 @@ const Settings: React.FC = () => {
 
       {error && (
         <div className="text-sm text-danger" style={{ color: 'var(--danger)' }}>
-          {error}
+          {error instanceof Error ? error.message : 'Erro ao carregar configurações'}
         </div>
       )}
     </div>

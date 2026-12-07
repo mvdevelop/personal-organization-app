@@ -83,6 +83,24 @@ export function useSendMessage() {
   })
 }
 
+/**
+ * Empilha uma mensagem no cache local de histórico de forma otimista —
+ * usado pelos fluxos de briefing/sugestões que empilham a mensagem do
+ * usuário e a resposta localmente (essas chamadas GET não persistem no
+ * backend, então não há invalidação que as adicione por conta).
+ */
+export function useAppendAIMessage() {
+  const queryClient = useQueryClient()
+  const historyKey = queryKeys.ai.history()
+
+  return (message: ChatMessage) => {
+    const current = queryClient.getQueryData<AIHistory>(historyKey)
+    queryClient.setQueryData<AIHistory>(historyKey, {
+      messages: [...(current?.messages ?? []), message],
+    })
+  }
+}
+
 /** Limpa o histórico (DELETE /api/ai/history) — esvazia o cache local. */
 export function useClearAIHistory() {
   const queryClient = useQueryClient()

@@ -57,9 +57,9 @@ const Dashboard: React.FC = () => {
   const [demoTaskState, setDemoTaskState] = useState<Record<string, boolean>>({})
   const [demoHabitState, setDemoHabitState] = useState<Record<string, boolean>>({})
 
-  const habits = habitsQ.data ?? []
-  const streaks = streaksQ.data ?? []
-  const logs = logsQ.data ?? []
+  const habits = useMemo(() => habitsQ.data ?? [], [habitsQ.data])
+  const streaks = useMemo(() => streaksQ.data ?? [], [streaksQ.data])
+  const logs = useMemo(() => logsQ.data ?? [], [logsQ.data])
 
   // Defaults para o GamificationCard enquanto a query de stats carrega
   const gamificationData = gamification.data ?? {

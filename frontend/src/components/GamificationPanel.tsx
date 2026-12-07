@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
-import { fetchGamificationStats } from '../store/slices/gamificationSlice';
+import React, { useState } from 'react';
+import { useGamificationStats } from '../hooks/useGamification';
 import { Trophy, Award, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
 const LEVEL_TITLES = [
@@ -8,15 +7,28 @@ const LEVEL_TITLES = [
   'Determinado', 'Disciplinado', 'Mestre', 'Lendário', 'Supremo',
 ]
 
+const DEFAULT_COUNTERS = {
+  tasksCreated: 0,
+  tasksCompleted: 0,
+  habitsCreated: 0,
+  goalsCreated: 0,
+  goalsCompleted: 0,
+  studySessions: 0,
+  studyMinutes: 0,
+  notesCreated: 0,
+}
+
 const GamificationPanel: React.FC = () => {
-  const dispatch = useAppDispatch()
-  const { level, currentXp, nextLevelXp, progress, achievements, counters } = useAppSelector(s => s.gamification)
+  const { data } = useGamificationStats()
   const [showAchievements, setShowAchievements] = useState(false)
   const [showCounters, setShowCounters] = useState(false)
 
-  useEffect(() => {
-    dispatch(fetchGamificationStats())
-  }, [dispatch])
+  const level = data?.level ?? 1
+  const currentXp = data?.currentXp ?? 0
+  const nextLevelXp = data?.nextLevelXp ?? 100
+  const progress = data?.progress ?? 0
+  const achievements = data?.unlockedAchievements ?? []
+  const counters = data?.counters ?? DEFAULT_COUNTERS
 
   const unlocked = achievements.filter(a => a.unlocked)
   const locked = achievements.filter(a => !a.unlocked)

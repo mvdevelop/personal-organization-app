@@ -1,6 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
-import { sendMessage, fetchHistory, clearHistory, addMessage, fetchDailyBriefing, fetchSuggestions } from '../store/slices/aiSlice';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  useAIHistory,
+  useSendMessage,
+  useClearAIHistory,
+  useDailyBriefing,
+  useTaskSuggestions,
+  useAppendAIMessage,
+} from '../hooks/useAI';
+import type { ChatMessage } from '../types/ai';
 import { Send, Bot, User, Trash2, Sparkles, Sun, Lightbulb, Loader2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -16,14 +23,19 @@ interface AIAssistantProps {
 }
 
 const AIAssistant: React.FC<AIAssistantProps> = ({ onClose, minimal }) => {
-  const dispatch = useAppDispatch()
-  const { messages, loading } = useAppSelector(s => s.ai)
-  const [input, setInput] = useState('')
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const { data: history, isFetching: isHistoryFetching } = useAIHistory()
+  const sendMessage = useSendMessage()
+  const clearHistory = useClearAIHistory()
+  const dailyBriefing = useDailyBriefing()
+  const taskSuggestions = useTaskSuggestions()
+  const appendMessage = useAppendAIMessage()
 
-  useEffect(() => {
-    if (messages.length === 0) dispatch(fetchHistory())
-  }, [dispatch, messages.length])
+  const messages = useMemo(() => history?.messages ?? [], [history?.messages])
+  const loading = sendMessage.isPending
+
+  const [input, setInput] = useState('')
+  const [suggestionBusy, setSuggestionBusy] = useState(false)
+  const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -35,45 +47,46 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ onClose, minimal }) => {
 
     const userMsg = input.trim()
     setInput('')
-    dispatch(addMessage({ role: 'user', content: userMsg, timestamp: new Date().toISOString() }))
-
-    const result = await dispatch(sendMessage(userMsg))
-    if (sendMessage.fulfilled.match(result)) {
-      dispatch(addMessage({ role: 'assistant', content: result.payload.response, timestamp: new Date().toISOString() }))
-    } else {
+    try {
+      // A resposta do backend já empilha a mensagem do usuário (otimista)
+      // e a resposta no cache; o histórico é invalidado em seguida.
+      await sendMessage.mutateAsync(userMsg)
+    } catch {
       toast.error('Erro ao obter resposta')
     }
   }
 
   const handleSuggestion = async (action: string) => {
-    if (action === 'dailyBriefing') {
-      dispatch(addMessage({ role: 'user', content: '📋 Resumo do meu dia', timestamp: new Date().toISOString() }))
-      const result = await dispatch(fetchDailyBriefing())
-      if (fetchDailyBriefing.fulfilled.match(result)) {
-        dispatch(addMessage({ role: 'assistant', content: result.payload.briefing, timestamp: new Date().toISOString() }))
+    if (suggestionBusy || loading) return
+    setSuggestionBusy(true)
+    const stamp = () => new Date().toISOString()
+    try {
+      if (action === 'dailyBriefing') {
+        appendMessage({ role: 'user', content: '📋 Resumo do meu dia', timestamp: stamp() })
+        const { briefing } = await dailyBriefing.mutateAsync()
+        appendMessage({ role: 'assistant', content: briefing, timestamp: stamp() })
+      } else if (action === 'suggestTasks') {
+        appendMessage({ role: 'user', content: '💡 Sugira tarefas para hoje', timestamp: stamp() })
+        const { suggestions } = await taskSuggestions.mutateAsync()
+        appendMessage({ role: 'assistant', content: suggestions, timestamp: stamp() })
+      } else if (action === 'tip') {
+        const tipMsg = 'Me dê uma dica rápida de produtividade para hoje'
+        appendMessage({ role: 'user', content: tipMsg, timestamp: stamp() })
+        await sendMessage.mutateAsync(tipMsg)
       }
-    } else if (action === 'suggestTasks') {
-      dispatch(addMessage({ role: 'user', content: '💡 Sugira tarefas para hoje', timestamp: new Date().toISOString() }))
-      const result = await dispatch(fetchSuggestions())
-      if (fetchSuggestions.fulfilled.match(result)) {
-        dispatch(addMessage({ role: 'assistant', content: result.payload.suggestions, timestamp: new Date().toISOString() }))
-      }
-    } else if (action === 'tip') {
-      const tipMsg = 'Me dê uma dica rápida de produtividade para hoje'
-      dispatch(addMessage({ role: 'user', content: tipMsg, timestamp: new Date().toISOString() }))
-      const result = await dispatch(sendMessage(tipMsg))
-      if (sendMessage.fulfilled.match(result)) {
-        dispatch(addMessage({ role: 'assistant', content: result.payload.response, timestamp: new Date().toISOString() }))
-      } else {
-        toast.error('Erro ao obter dica')
-      }
+    } catch {
+      toast.error('Erro ao obter a resposta do assistente')
+    } finally {
+      setSuggestionBusy(false)
     }
   }
 
   const handleClear = () => {
     if (!window.confirm('Limpar histórico de conversas?')) return
-    dispatch(clearHistory())
-    toast.success('Histórico limpo')
+    clearHistory.mutate(undefined, {
+      onSuccess: () => toast.success('Histórico limpo'),
+      onError: () => toast.error('Não foi possível limpar o histórico'),
+    })
   }
 
   const formatTime = (ts: string) => {
@@ -89,7 +102,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ onClose, minimal }) => {
             <Bot className="w-4 h-4 text-primary" />
           </div>
           <h2 className="font-display font-semibold text-gray-900 dark:text-white">Assistente IA</h2>
-          {loading && <Loader2 className="w-4 h-4 text-primary animate-spin" />}
+          {(loading || suggestionBusy || isHistoryFetching) && <Loader2 className="w-4 h-4 text-primary animate-spin" />}
         </div>
         <div className="flex items-center gap-1">
           <button onClick={handleClear} className="cursor-pointer p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-400" title="Limpar conversa">
@@ -130,7 +143,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ onClose, minimal }) => {
             <p className="font-body text-gray-500 dark:text-gray-400 text-sm">Pergunte algo sobre sua organização pessoal!</p>
           </div>
         )}
-        {messages.map((msg, i) => (
+        {messages.map((msg: ChatMessage, i) => (
           <div key={`msg-${msg.timestamp}-${i}`} className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : ''}`}>
             {msg.role === 'assistant' && (
               <div className="medal-ring !w-8 !h-8 !border-primary bg-primary-light dark:bg-primary/20">
@@ -172,10 +185,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ onClose, minimal }) => {
           />
           <button
             type="submit"
-            disabled={!input.trim() || loading}
+            disabled={!input.trim() || loading || suggestionBusy}
             className="btn-gold px-4 py-2.5 rounded disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {loading || suggestionBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </button>
         </div>
       </form>
