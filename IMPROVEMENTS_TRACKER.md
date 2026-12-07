@@ -1,14 +1,14 @@
 # Smart-Agenda — Plano Mestre de Melhorias Tracker
 
-> Última atualização: 2026-12-01
+> Última atualização: 2026-12-06 (ARC-01 completo)
 
 ## Status Geral por Fase
 
 | Fase | Status | Itens Implementados | Total | % |
 |------|--------|---------------------|-------|---|
 | **Fase 0** - Quick Wins | 🟢 Concluído | 5/5 | 5 | 100% |
-| **Fase 1** - Performance Crítica | 🔄 Em progresso | 4/17 | 17 | 24% |
-| **Fase 2** - Qualidade & Testes | ⏳ Pendente | 0/16 | 16 | 0% |
+| **Fase 1** - Performance Crítica | 🔄 Em progresso | 11/17 | 17 | 65% |
+| **Fase 2** - Qualidade & Testes | 🟡 Em andamento | 4/16 | 16 | 25% |
 | **Fase 3** - Funcionalidades Diferenciais | ⏳ Backlog | 0/8 | 8 | 0% |
 | **Fase 4** - Escala & IA Avançada | ⏳ Backlog | 0/6 | 6 | 0% |
 
