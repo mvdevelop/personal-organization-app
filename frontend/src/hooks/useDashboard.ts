@@ -7,8 +7,8 @@ import type { DashboardData } from '../types/dashboard';
  * ARC-01 — migração do dashboard agregado para TanStack Query.
  *
  * Substitui o thunk do Redux (fetchDashboard) por useQuery.
- * shared: a mesma carga é compartilhada entre a página do dashboard
- * e qualquer outro consumidor simultâneo.
+ * Qualquer consumidor simultâneo (hoje, apenas a página /dashboard)
+ * compartilha o cache do QueryClientProvider global.
  */
 export function useDashboardData() {
   return useQuery({

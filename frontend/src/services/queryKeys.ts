@@ -57,8 +57,6 @@ export const queryKeys = {
   ai: {
     all: ['ai'] as const,
     history: () => [...queryKeys.ai.all, 'history'] as const,
-    briefing: () => [...queryKeys.ai.all, 'briefing'] as const,
-    suggestions: () => [...queryKeys.ai.all, 'suggestions'] as const,
   },
   aiSettings: {
     all: ['aiSettings'] as const,
