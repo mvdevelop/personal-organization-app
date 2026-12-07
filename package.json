@@ -17,6 +17,8 @@
     "test:watch": "npm run test:watch --workspace=frontend",
     "test:coverage": "npm run test:coverage --workspace=backend && npm run test:coverage --workspace=frontend",
     "lint": "npm run lint --workspace=backend && npm run lint --workspace=frontend",
-    "lint:fix": "npm run lint:fix --workspace=backend && npm run lint:fix --workspace=frontend"
+    "lint:fix": "npm run lint:fix --workspace=backend && npm run lint:fix --workspace=frontend",
+    "loadtest": "k6 run loadtests/steady.js",
+    "loadtest:burst": "k6 run loadtests/burst.js"
   }
 }

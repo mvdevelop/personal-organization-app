@@ -1,0 +1,94 @@
+name: Load Testing
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  loadtest:
+    name: k6 Load Test (steady + burst)
+    runs-on: ubuntu-24.04
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+
+    env:
+      # Rota /api/dev/login (auth do k6) só existe fora de produção
+      NODE_ENV: development
+      MONGODB_URI: mongodb://localhost:27017/orgapp-loadtest
+      PORT: '3001'
+      # 32+ chars exigidos em produção; o CI fornece valor forte e inerte
+      JWT_SECRET: loadtest-ci-secret-key-32chars-long!!
+      CSRF_SECRET: loadtest-ci-csrf-secret-key-32chars!
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: 'npm'
+          # Workspace monorepo — o lockfile canônico é a raiz
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build backend
+        run: cd backend && npm run build
+
+      # Serve o build compilado (o mesmo artefato que sobe para produção),
+      # não o modo watch de desenvolvimento.
+      - name: Start backend
+        run: |
+          cd backend
+          nohup node dist/server.js > ../backend-load.log 2>&1 &
+          sleep 1
+
+      - name: Wait for backend readiness
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3001/api/csrf-token > /dev/null; then
+              echo "backend up (tentativa $i)"; exit 0
+            fi
+            sleep 2
+          done
+          echo "backend não subiu; log:"; tail -50 backend-load.log; exit 1
+
+      - name: Install k6
+        run: |
+          curl -s https://sh.k6.io | bash
+          sudo mv k6 /usr/local/bin/
+          k6 version
+
+      # SLO: uso realista sob o teto do rate limiter. O threshold de
+      # http_5xx=0 faz o job falhar se o servidor quebrar sob carga.
+      - name: Run steady scenario
+        run: |
+          k6 run --out json=loadtest-steady.json loadtests/steady.js
+
+      # Sanidade do rate limiter: 429 esperado, 5xx proibido
+      - name: Run burst scenario
+        run: |
+          k6 run --out json=loadtest-burst.json loadtests/burst.js
+
+      - name: Upload load test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: loadtest-results
+          path: |
+            loadtest-steady.json
+            loadtest-burst.json
+            backend-load.log
+
+      - name: Dump backend log on failure
+        if: failure()
+        run: |
+          echo "=== backend-load.log (últimas 100 linhas) ==="
+          tail -100 backend-load.log || true
