@@ -1,10 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
+import React, { useState, useMemo } from 'react';
 import {
-  fetchHabits, createHabit, updateHabit, deleteHabit,
-  fetchLogs, createLog, fetchStreaks,
-  type HabitLog,
-} from '../store/slices/habitsSlice';
+  useHabits,
+  useCreateHabit,
+  useUpdateHabit,
+  useDeleteHabit,
+  useHabitLogs,
+  useCreateHabitLog,
+  useHabitStreaks,
+} from '../hooks/useHabits';
+import type { HabitLog } from '../types/habits';
 import PageHeader from '../components/ui/PageHeader';
 import EmptyState from '../components/ui/EmptyState';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
@@ -13,19 +17,19 @@ import { WEEKDAYS_SHORT, MONTHS } from '../shared/constants';
 import toast from 'react-hot-toast';
 
 const Habits: React.FC = () => {
-  const dispatch = useAppDispatch()
-  const { habits, streaks, logs, loading } = useAppSelector(s => s.habits)
+  const { data: habits = [], isPending: loading } = useHabits()
+  const streaksQ = useHabitStreaks()
+  const createHabit = useCreateHabit()
+  const updateHabit = useUpdateHabit()
+  const deleteHabit = useDeleteHabit()
+  const createLog = useCreateHabitLog()
+
   const [newTitle, setNewTitle] = useState('')
   const [newColor, setNewColor] = useState('#3b82f6')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [calDate, setCalDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week')
-
-  useEffect(() => {
-    dispatch(fetchHabits())
-    dispatch(fetchStreaks())
-  }, [dispatch])
 
   const weekStart = useMemo(() => {
     const d = new Date(calDate)
@@ -44,11 +48,12 @@ const Habits: React.FC = () => {
   const monthStart = useMemo(() => new Date(calDate.getFullYear(), calDate.getMonth(), 1), [calDate])
   const monthEnd = useMemo(() => new Date(calDate.getFullYear(), calDate.getMonth() + 1, 0), [calDate])
 
-  useEffect(() => {
-    const start = viewMode === 'week' ? weekStart : monthStart
-    const end = viewMode === 'week' ? weekEnd : monthEnd
-    dispatch(fetchLogs({ start: start.toISOString(), end: end.toISOString() }))
-  }, [dispatch, viewMode, weekStart, weekEnd, monthStart, monthEnd])
+  const { data: logs = [] } = useHabitLogs({
+    start: (viewMode === 'week' ? weekStart : monthStart).toISOString(),
+    end: (viewMode === 'week' ? weekEnd : monthEnd).toISOString(),
+  })
+
+  const streaks = streaksQ.data ?? []
 
   const weekDays = useMemo(() => {
     const days: Date[] = []
@@ -68,12 +73,11 @@ const Habits: React.FC = () => {
   const handleToggle = async (habitId: string, date: Date) => {
     const existing = getLog(habitId, date)
     try {
-      await dispatch(createLog({
+      await createLog.mutateAsync({
         habitId,
         date: date.toISOString().split('T')[0],
         completed: !existing?.completed,
-      })).unwrap()
-      dispatch(fetchStreaks())
+      })
     } catch { toast.error('Erro ao registrar') }
   }
 
@@ -81,7 +85,7 @@ const Habits: React.FC = () => {
     e.preventDefault()
     if (!newTitle.trim()) return
     try {
-      await dispatch(createHabit({ title: newTitle.trim(), color: newColor, frequency: 'daily' })).unwrap()
+      await createHabit.mutateAsync({ title: newTitle.trim(), color: newColor, frequency: 'daily' })
       setNewTitle('')
       toast.success('Hábito criado!')
     } catch { toast.error('Erro ao criar') }
@@ -90,7 +94,7 @@ const Habits: React.FC = () => {
   const handleEditSave = async (id: string) => {
     if (!editTitle.trim()) return
     try {
-      await dispatch(updateHabit({ id, data: { title: editTitle.trim() } })).unwrap()
+      await updateHabit.mutateAsync({ id, data: { title: editTitle.trim() } })
       setEditingId(null)
       toast.success('Hábito atualizado!')
     } catch { toast.error('Erro ao atualizar') }
@@ -98,7 +102,7 @@ const Habits: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Deletar este hábito?')) return
-    try { await dispatch(deleteHabit(id)).unwrap(); dispatch(fetchStreaks()); toast.success('Removido!') }
+    try { await deleteHabit.mutateAsync(id); toast.success('Removido!') }
     catch { toast.error('Erro ao remover') }
   }
 

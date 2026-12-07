@@ -1,6 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
-import { fetchSubjects, createSubject, deleteSubject, fetchSessions, createSession, deleteSession, type Subject, type StudySession } from '../store/slices/studiesSlice';
+import React, { useState, useMemo } from 'react';
+import {
+  useSubjects,
+  useCreateSubject,
+  useDeleteSubject,
+  useStudySessions,
+  useCreateStudySession,
+  useDeleteStudySession,
+} from '../hooks/useStudies';
+import type { Subject, StudySession } from '../types/studies';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
@@ -10,8 +17,12 @@ import { WEEKDAYS_SHORT, MONTHS, TECHNIQUE_LABELS, SUBJECT_CATEGORIES } from '..
 import toast from 'react-hot-toast';
 
 const Studies: React.FC = () => {
-  const dispatch = useAppDispatch()
-  const { subjects, sessions, loading } = useAppSelector(s => s.studies)
+  const { data: subjects = [], isPending: loading } = useSubjects()
+  const createSubject = useCreateSubject()
+  const deleteSubject = useDeleteSubject()
+  const createSession = useCreateStudySession()
+  const deleteSession = useDeleteStudySession()
+
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
   const [category, setCategory] = useState<Subject['category']>('personal')
@@ -24,8 +35,6 @@ const Studies: React.FC = () => {
   const [logDate, setLogDate] = useState(new Date().toISOString().split('T')[0])
   const [logTechnique, setLogTechnique] = useState('pomodoro')
 
-  useEffect(() => { dispatch(fetchSubjects()) }, [dispatch])
-
   const weekStart = useMemo(() => {
     const d = new Date(calDate); const day = d.getDay()
     d.setDate(d.getDate() - day + (day === 0 ? -6 : 1))
@@ -36,11 +45,10 @@ const Studies: React.FC = () => {
   const monthStart = useMemo(() => new Date(calDate.getFullYear(), calDate.getMonth(), 1), [calDate])
   const monthEnd = useMemo(() => new Date(calDate.getFullYear(), calDate.getMonth() + 1, 0), [calDate])
 
-  useEffect(() => {
-    const s = viewMode === 'week' ? weekStart : monthStart
-    const e = viewMode === 'week' ? weekEnd : monthEnd
-    dispatch(fetchSessions({ start: s.toISOString(), end: e.toISOString() }))
-  }, [dispatch, viewMode, weekStart, weekEnd, monthStart, monthEnd])
+  const { data: sessions = [] } = useStudySessions({
+    start: (viewMode === 'week' ? weekStart : monthStart).toISOString(),
+    end: (viewMode === 'week' ? weekEnd : monthEnd).toISOString(),
+  })
 
   const weekDays = useMemo(() => {
     const days: Date[] = []
@@ -61,25 +69,25 @@ const Studies: React.FC = () => {
     e.preventDefault()
     if (!logSubject || !logDuration) return
     try {
-      await dispatch(createSession({
+      await createSession.mutateAsync({
         subjectId: logSubject,
         duration: Number(logDuration),
-        technique: logTechnique as 'pomodoro' | 'revisao' | 'exercicio' | 'leitura' | 'outro',
+        technique: logTechnique as StudySession['technique'],
         date: new Date(logDate).toISOString(),
-      })).unwrap()
+      })
       setLogDuration('')
       toast.success('Sessão registrada!')
     } catch { toast.error('Erro ao registrar') }
   }
 
   const handleDeleteSession = async (id: string) => {
-    try { await dispatch(deleteSession(id)).unwrap() } catch { toast.error('Erro') }
+    try { await deleteSession.mutateAsync(id) } catch { toast.error('Erro') }
   }
 
   const handleAddSubject = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await dispatch(createSubject({ name, category, color, workload: workload ? Number(workload) : 0 })).unwrap()
+      await createSubject.mutateAsync({ name, category, color, workload: workload ? Number(workload) : 0 })
       toast.success('Matéria adicionada!'); setShowForm(false); setName(''); setWorkload('')
     } catch { toast.error('Erro') }
   }
@@ -302,7 +310,7 @@ const Studies: React.FC = () => {
                   <div className="font-body text-sm font-medium text-gray-900 dark:text-white truncate">{s.name}</div>
                   {s.workload > 0 && <div className="font-mono text-xs text-gray-400">{s.workload}h</div>}
                 </div>
-                <button onClick={() => { if (window.confirm('Remover?')) dispatch(deleteSubject(s.id)).then(() => toast.success('Removida!')) }}
+                <button onClick={() => { if (window.confirm('Remover?')) deleteSubject.mutateAsync(s.id).then(() => toast.success('Removida!')).catch(() => toast.error('Erro ao remover')) }}
                   className="cursor-pointer p-1 hover:bg-red-50 dark:hover:bg-red-900/20 rounded text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             ))}

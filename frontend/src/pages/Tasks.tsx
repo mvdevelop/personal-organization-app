@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
-import { fetchTasks, createTask, updateTask, deleteTask, toggleTask, setFilter, clearError, type Task, type CreateTaskInput, type UpdateTaskInput } from '../store/slices/tasksSlice';
+import {
+  useTasks,
+  useCreateTask,
+  useUpdateTask,
+  useDeleteTask,
+  useToggleTask,
+} from '../hooks/useTasks';
+import type { Task, CreateTaskInput, UpdateTaskInput, TaskFilter } from '../types/tasks';
 import TaskCard from '../components/TaskCard';
 import VirtualGrid from '../components/VirtualGrid';
 import TaskModal from '../components/TaskModal';
@@ -14,18 +20,21 @@ import { Plus, ClipboardList } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const Tasks: React.FC = () => {
-  const dispatch = useAppDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { tasks, filter, searchQuery, loading, error } = useAppSelector(state => state.tasks);
+  // Filtro agora é estado local + parâmetro da query (ARC-01)
+  const [filter, setFilter] = useState<TaskFilter>('all');
+
+  const { data: tasks = [], isPending: loading, error } = useTasks({ filter });
+  const createTask = useCreateTask();
+  const updateTask = useUpdateTask();
+  const deleteTask = useDeleteTask();
+  const toggleTask = useToggleTask();
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; taskId: string | null }>({ isOpen: false, taskId: null });
-
-  useEffect(() => {
-    dispatch(fetchTasks({ filter, search: searchQuery || undefined }));
-  }, [dispatch, filter, searchQuery]);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -43,20 +52,12 @@ const Tasks: React.FC = () => {
 
   useEffect(() => {
     if (error) {
-      toast.error(error);
-      dispatch(clearError());
+      toast.error(error.message || 'Erro ao carregar tarefas');
     }
-  }, [error, dispatch]);
+  }, [error]);
 
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
-      const searchMatches = searchQuery.toLowerCase().trim();
-      if (searchMatches) {
-        const titleMatch = task.title.toLowerCase().includes(searchMatches);
-        const descriptionMatch = task.description?.toLowerCase().includes(searchMatches) || false;
-        if (!titleMatch && !descriptionMatch) return false;
-      }
-
       switch (filter) {
         case 'active':
           return !task.completed;
@@ -66,16 +67,16 @@ const Tasks: React.FC = () => {
           return true;
       }
     });
-  }, [tasks, searchQuery, filter]);
+  }, [tasks, filter]);
 
   const handleSaveTask = async (taskData: CreateTaskInput) => {
     setSaving(true);
     try {
       if (editingTask) {
-        await dispatch(updateTask({ id: editingTask.id, data: taskData as UpdateTaskInput })).unwrap();
+        await updateTask.mutateAsync({ id: editingTask.id, data: taskData as UpdateTaskInput });
         toast.success('Tarefa atualizada!');
       } else {
-        await dispatch(createTask(taskData)).unwrap();
+        await createTask.mutateAsync(taskData);
         toast.success('Tarefa criada!');
       }
       setIsModalOpen(false);
@@ -90,7 +91,7 @@ const Tasks: React.FC = () => {
   const handleToggleTask = async (taskId: string) => {
     setSaving(true);
     try {
-      await dispatch(toggleTask(taskId)).unwrap();
+      await toggleTask.mutateAsync(taskId);
       toast.success('Tarefa concluída!');
     } catch {
       toast.error('Não foi possível atualizar a tarefa');
@@ -114,7 +115,7 @@ const Tasks: React.FC = () => {
 
     setSaving(true);
     try {
-      await dispatch(deleteTask(deleteConfirm.taskId)).unwrap();
+      await deleteTask.mutateAsync(deleteConfirm.taskId);
       toast.success('Tarefa removida!');
     } catch {
       toast.error('Não foi possível remover a tarefa');
@@ -153,7 +154,7 @@ const Tasks: React.FC = () => {
             <Button
               variant={filter === 'all' ? 'primary' : 'secondary'}
               size="sm"
-              onClick={() => dispatch(setFilter('all'))}
+              onClick={() => setFilter('all')}
               disabled={saving}
             >
               Todas
@@ -161,7 +162,7 @@ const Tasks: React.FC = () => {
             <Button
               variant={filter === 'active' ? 'primary' : 'secondary'}
               size="sm"
-              onClick={() => dispatch(setFilter('active'))}
+              onClick={() => setFilter('active')}
               disabled={saving}
             >
               Ativas
@@ -169,7 +170,7 @@ const Tasks: React.FC = () => {
             <Button
               variant={filter === 'completed' ? 'primary' : 'secondary'}
               size="sm"
-              onClick={() => dispatch(setFilter('completed'))}
+              onClick={() => setFilter('completed')}
               disabled={saving}
             >
               Concluídas
@@ -184,9 +185,9 @@ const Tasks: React.FC = () => {
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800 dark:bg-red-900/20 dark:border-red-700 dark:text-red-200">
           <div className="flex items-center gap-2">
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L10 10.586l2.293-2.293a1 1 0 11.414 1.414L11.414 12l2.293 2.293a1 1 0 01-1.414 1.414L10 13.414l-2.293 2.293a1 1 0 01-1.414-1.414L8.586 12 6.293 9.707a1 1 0 01 1.414-1.414L9.414 10l2.293-2.293z" clipRule="evenodd" />
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L10 10.586l2.293-2.293a1 1 0 11.414 1.414L11.414 12l2.293 2.293a1 1 0 01-1.414 1.414L10 13.414l2.293 2.293a1 1 0 01-1.414 1.414L8.586 12 6.293 9.707a1 1 0 01 1.414-1.414L9.414 10l2.293-2.293z" clipRule="evenodd" />
             </svg>
-            <span>{error}</span>
+            <span>{error.message}</span>
           </div>
         </div>
       ) : filteredTasks.length === 0 ? (
@@ -194,8 +195,8 @@ const Tasks: React.FC = () => {
           icon={ClipboardList}
           title="Nenhuma tarefa encontrada"
           description={
-            searchQuery || filter !== 'all'
-              ? 'Tente ajustar seus filtros de busca ou filtro.'
+            filter !== 'all'
+              ? 'Tente ajustar o filtro selecionado.'
               : 'Comece adicionando sua primeira tarefa.'
           }
           action={

@@ -1,11 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
 import { useAuth } from '../hooks/useAuth';
-import { fetchDashboard } from '../store/slices/dashboardSlice';
-import { fetchGamificationStats } from '../store/slices/gamificationSlice';
-import { fetchHabits, fetchLogs, fetchStreaks, createLog } from '../store/slices/habitsSlice';
-import { fetchTasks, toggleTask } from '../store/slices/tasksSlice';
+import { useDashboardData } from '../hooks/useDashboard';
+import { useGamificationStats } from '../hooks/useGamification';
+import { useHabits, useHabitLogs, useHabitStreaks, useCreateHabitLog } from '../hooks/useHabits';
+import { useToggleTask } from '../hooks/useTasks';
+import { queryKeys } from '../services/queryKeys';
 import GreetingHeader from '../components/dashboard/GreetingHeader';
 import AIOverview from '../components/dashboard/AIOverview';
 import MetricCard from '../components/dashboard/MetricCard';
@@ -41,25 +42,44 @@ const greetingFor = (hour: number) => {
 }
 
 const Dashboard: React.FC = () => {
-  const dispatch = useAppDispatch()
   const { user } = useAuth()
-  const { data, loading } = useAppSelector(s => s.dashboard)
-  const gamification = useAppSelector(s => s.gamification)
-  const habitState = useAppSelector(s => s.habits)
-  const taskState = useAppSelector(s => s.tasks)
+  const queryClient = useQueryClient()
+  const { data, isPending: loading } = useDashboardData()
+  const gamification = useGamificationStats()
+  const habitsQ = useHabits()
+  const streaksQ = useHabitStreaks()
+  const createLog = useCreateHabitLog()
+  const toggleTask = useToggleTask()
+
+  const today = useMemo(() => new Date().toISOString().slice(0, 10), [])
+  const logsQ = useHabitLogs({ start: today, end: today })
 
   const [demoTaskState, setDemoTaskState] = useState<Record<string, boolean>>({})
   const [demoHabitState, setDemoHabitState] = useState<Record<string, boolean>>({})
 
-  useEffect(() => {
-    dispatch(fetchDashboard())
-    dispatch(fetchGamificationStats())
-    dispatch(fetchHabits())
-    dispatch(fetchStreaks())
-    dispatch(fetchTasks({ filter: 'all' }))
-    const today = new Date().toISOString().slice(0, 10)
-    dispatch(fetchLogs({ start: today, end: today }))
-  }, [dispatch])
+  const habits = habitsQ.data ?? []
+  const streaks = streaksQ.data ?? []
+  const logs = logsQ.data ?? []
+
+  // Defaults para o GamificationCard enquanto a query de stats carrega
+  const gamificationData = gamification.data ?? {
+    level: 1,
+    currentXp: 0,
+    nextLevelXp: 100,
+    progress: 0,
+    totalXp: 0,
+    unlockedAchievements: [],
+    counters: {
+      tasksCreated: 0,
+      tasksCompleted: 0,
+      habitsCreated: 0,
+      goalsCreated: 0,
+      goalsCompleted: 0,
+      studySessions: 0,
+      studyMinutes: 0,
+      notesCreated: 0,
+    },
+  }
 
   const firstName = user?.name?.split(' ')[0] ?? 'você'
   const now = useMemo(() => new Date(), [])
@@ -99,13 +119,13 @@ const Dashboard: React.FC = () => {
     }
 
     try {
-      await dispatch(toggleTask(task.id)).unwrap()
-      dispatch(fetchDashboard())
+      await toggleTask.mutateAsync(task.id)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
       toast.success(task.completed ? 'Tarefa reaberta.' : 'Tarefa concluída!')
     } catch {
       toast.error('Não foi possível atualizar a tarefa.')
     }
-  }, [dispatch, tasksAreDemo])
+  }, [toggleTask, queryClient, tasksAreDemo])
 
   const pendingTasks = data ? data.tasks.pending : taskRows.filter(t => !t.completed).length
   const completedTasks = data ? data.tasks.completed : taskRows.filter(t => t.completed).length
@@ -114,14 +134,12 @@ const Dashboard: React.FC = () => {
 
   // ----- Habits -----
   const { rows: habitRows, isDemo: habitsAreDemo } = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10)
-
-    if (habitState.habits.length > 0) {
+    if (habits.length > 0) {
       return {
         isDemo: false,
-        rows: habitState.habits.map<HabitRow>(habit => {
-          const log = habitState.logs.find(l => l.habitId === habit.id && l.date.slice(0, 10) === today)
-          const streak = habitState.streaks.find(s => s.habitId === habit.id)
+        rows: habits.map<HabitRow>(habit => {
+          const log = logs.find(l => l.habitId === habit.id && l.date.slice(0, 10) === today)
+          const streak = streaks.find(s => s.habitId === habit.id)
           return {
             id: habit.id,
             title: habit.title,
@@ -141,7 +159,7 @@ const Dashboard: React.FC = () => {
         checkedToday: demoHabitState[habit.id] ?? habit.checkedToday,
       })),
     }
-  }, [habitState, demoHabitState])
+  }, [habits, logs, streaks, today, demoHabitState])
 
   const handleToggleHabit = useCallback(async (habit: HabitRow) => {
     if (habit.isDemo || habitsAreDemo) {
@@ -150,17 +168,16 @@ const Dashboard: React.FC = () => {
     }
 
     try {
-      await dispatch(createLog({
+      await createLog.mutateAsync({
         habitId: habit.id,
         date: new Date().toISOString().slice(0, 10),
         completed: !habit.checkedToday,
-      })).unwrap()
-      dispatch(fetchStreaks())
+      })
       toast.success(habit.checkedToday ? 'Check-in removido.' : 'Check-in registrado!')
     } catch {
       toast.error('Não foi possível registrar o check-in.')
     }
-  }, [dispatch, habitsAreDemo])
+  }, [createLog, habitsAreDemo])
 
   const bestStreak = habitRows.length > 0
     ? Math.max(...habitRows.map(h => h.streak))
@@ -214,7 +231,7 @@ const Dashboard: React.FC = () => {
   const nextTaskTitle = taskRows.find(t => !t.completed)?.title ?? null
   const attentionSignals = (data?.tasks.overdue ?? 0) + (taskRows.filter(t => !t.completed).length)
 
-  if (loading && !data && taskState.loading === false && habitState.habits.length === 0) {
+  if (loading && !data) {
     return <LoadingSpinner size="lg" text="Carregando seu painel..." />
   }
 
@@ -289,16 +306,16 @@ const Dashboard: React.FC = () => {
       <div className="grid-2">
         <CalendarCard />
         <GamificationCard
-          level={gamification.level}
-          currentXp={gamification.currentXp}
-          nextLevelXp={gamification.nextLevelXp}
-          progress={gamification.progress}
-          tasksCompleted={gamification.counters.tasksCompleted}
-          habitsCreated={gamification.counters.habitsCreated}
-          studySessions={gamification.counters.studySessions}
-          notesCreated={gamification.counters.notesCreated}
-          unlockedAchievements={gamification.achievements.filter(a => a.unlocked).map(a => a.slug)}
-          totalAchievements={gamification.achievements.length}
+          level={gamificationData.level}
+          currentXp={gamificationData.currentXp}
+          nextLevelXp={gamificationData.nextLevelXp}
+          progress={gamificationData.progress}
+          tasksCompleted={gamificationData.counters.tasksCompleted}
+          habitsCreated={gamificationData.counters.habitsCreated}
+          studySessions={gamificationData.counters.studySessions}
+          notesCreated={gamificationData.counters.notesCreated}
+          unlockedAchievements={gamificationData.unlockedAchievements.filter(a => a.unlocked).map(a => a.slug)}
+          totalAchievements={gamificationData.unlockedAchievements.length}
         />
       </div>
 

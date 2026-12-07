@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import type { Task } from '../store/slices/tasksSlice';
+import type { Task } from '../types/tasks';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 

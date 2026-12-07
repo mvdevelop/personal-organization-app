@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check, Trash2, Edit2 } from 'lucide-react';
-import type { Task } from '../store/slices/tasksSlice';
+import type { Task } from '../types/tasks';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 

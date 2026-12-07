@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
-import { fetchGoals, createGoal, updateGoal, deleteGoal, type Goal } from '../store/slices/goalsSlice';
+import React, { useState } from 'react';
+import {
+  useGoals,
+  useCreateGoal,
+  useUpdateGoal,
+  useDeleteGoal,
+} from '../hooks/useGoals';
+import type { Goal } from '../types/goals';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
@@ -11,8 +16,11 @@ import { GOAL_TYPES } from '../shared/constants';
 import toast from 'react-hot-toast';
 
 const Goals: React.FC = () => {
-  const dispatch = useAppDispatch()
-  const { goals, loading } = useAppSelector(s => s.goals)
+  const { data: goals = [], isPending: loading, error } = useGoals()
+  const createGoal = useCreateGoal()
+  const updateGoal = useUpdateGoal()
+  const deleteGoal = useDeleteGoal()
+
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState('')
@@ -20,8 +28,6 @@ const Goals: React.FC = () => {
   const [targetValue, setTargetValue] = useState('')
   const [deadline, setDeadline] = useState('')
   const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; goalId: string | null }>({ isOpen: false, goalId: null })
-
-  useEffect(() => { dispatch(fetchGoals()) }, [dispatch])
 
   const resetForm = () => {
     setTitle(''); setTargetValue(''); setDeadline(''); setType('custom')
@@ -32,10 +38,10 @@ const Goals: React.FC = () => {
     try {
       const data = { title, type, targetValue: targetValue ? Number(targetValue) : null, deadline: deadline || null }
       if (editingId) {
-        await dispatch(updateGoal({ id: editingId, data })).unwrap()
+        await updateGoal.mutateAsync({ id: editingId, data })
         toast.success('Meta atualizada!')
       } else {
-        await dispatch(createGoal(data)).unwrap()
+        await createGoal.mutateAsync(data)
         toast.success('Meta criada!')
       }
       setShowForm(false); setEditingId(null); resetForm()
@@ -44,12 +50,12 @@ const Goals: React.FC = () => {
 
   const handleToggleStatus = async (goal: Goal) => {
     const newStatus = goal.status === 'active' ? 'completed' : 'active'
-    try { await dispatch(updateGoal({ id: goal.id, data: { status: newStatus } })).unwrap() }
+    try { await updateGoal.mutateAsync({ id: goal.id, data: { status: newStatus } }) }
     catch { toast.error('Erro ao atualizar') }
   }
 
   const handleDelete = async (id: string) => {
-    try { await dispatch(deleteGoal(id)).unwrap(); toast.success('Meta removida!') }
+    try { await deleteGoal.mutateAsync(id); toast.success('Meta removida!') }
     catch { toast.error('Erro ao remover') }
     finally { setDeleteConfirm({ isOpen: false, goalId: null }) }
   }
@@ -60,6 +66,21 @@ const Goals: React.FC = () => {
 
   const activeGoals = goals.filter(g => g.status === 'active')
   const completedGoals = goals.filter(g => g.status === 'completed')
+
+  if (loading && goals.length === 0) {
+    return <div className="max-w-4xl mx-auto"><LoadingSpinner text="Carregando metas..." /></div>
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-4xl mx-auto">
+        <PageHeader icon={Trophy} title="Metas" />
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800 dark:bg-red-900/20 dark:border-red-700 dark:text-red-200">
+          {error instanceof Error ? error.message : 'Erro ao carregar metas'}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -90,9 +111,7 @@ const Goals: React.FC = () => {
         </form>
       )}
 
-      {loading && goals.length === 0 ? (
-        <LoadingSpinner text="Carregando metas..." />
-      ) : activeGoals.length === 0 && completedGoals.length === 0 ? (
+      {activeGoals.length === 0 && completedGoals.length === 0 ? (
         <EmptyState icon={Target} title="Nenhuma meta ainda" description="Crie sua primeira meta!" />
       ) : (
         <div className="space-y-3">
@@ -132,7 +151,7 @@ const Goals: React.FC = () => {
                   <button onClick={() => handleToggleStatus(goal)} className="cursor-pointer p-2 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg text-green-500 transition-colors" title="Concluir">
                     <CheckCircle className="w-4 h-4" />
                   </button>
-                  <button onClick={() => setDeleteConfirm({ isOpen: true, goalId: goal.id })} className="cursor-pointer p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg text-red-400 transition-colors">
+                  <button onClick={() => setDeleteConfirm({ isOpen: true, goalId: goal.id })} className="cursor-pointer p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg text-red-400">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
