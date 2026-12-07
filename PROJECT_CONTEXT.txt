@@ -183,6 +183,20 @@ Arquivos importantes:
 - frontend/src/context/AuthContext.tsx
 - frontend/src/hooks/useAuth.ts
 - frontend/src/services/api.ts
+- frontend/src/services/queryClient.ts  (ARC-01)
+- frontend/src/services/queryKeys.ts    (ARC-01)
+- frontend/src/hooks/use<Tasks|Notes|Habits|Goals|Studies|Domains|Gamification|Dashboard|Analytics|AI|AISettings>.ts
+
+Estado de dados (ARC-01, 2026-12-06):
+----------------
+Todos os 11 domínios de dados (tasks, notes, habits, goals, studies,
+domains, gamification, dashboard, analytics, ai, aiSettings) usam o
+TanStack Query (@tanstack/react-query), exposto via QueryClientProvider
+em main.tsx. O store Redux passou a guardar apenas estado local de
+UI/preferências (userPreferencesSlice + preferencesMiddleware, que
+aplica tema/fonte no DOM). Os thunks de dados e os slices de domínio
+foram removidos; cada domínio tem um hook use* em frontend/src/hooks/
+e tipos compartilhados em frontend/src/types/.
 
 Rotas principais:
 
