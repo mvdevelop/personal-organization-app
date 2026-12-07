@@ -1,33 +1,19 @@
-
 import { configureStore } from '@reduxjs/toolkit';
-import tasksReducer from './slices/tasksSlice';
 import userPreferencesReducer from './slices/userPreferencesSlice';
-import domainsReducer from './slices/domainsSlice';
-import habitsReducer from './slices/habitsSlice';
-import goalsReducer from './slices/goalsSlice';
-import studiesReducer from './slices/studiesSlice';
-import aiReducer from './slices/aiSlice';
-import aiSettingsReducer from './slices/aiSettingsSlice';
-import dashboardReducer from './slices/dashboardSlice';
-import gamificationReducer from './slices/gamificationSlice';
-import analyticsReducer from './slices/analyticsSlice';
 import { preferencesMiddleware, initPreferences } from './preferencesMiddleware';
 
+/**
+ * ARC-01: o store Redux agora guarda apenas estado de UI/preferências
+ * (userPreferences). Todos os domínios de dados (tasks, notes, habits,
+ * goals, studies, domains, gamification, dashboard, analytics, ai,
+ * aiSettings) foram migrados para o TanStack Query em main.tsx
+ * (QueryClientProvider).
+ */
 export const store = configureStore({
   devTools: import.meta.env.DEV,
 
   reducer: {
-    tasks: tasksReducer,
     userPreferences: userPreferencesReducer,
-    domains: domainsReducer,
-    habits: habitsReducer,
-    goals: goalsReducer,
-    studies: studiesReducer,
-    ai: aiReducer,
-    aiSettings: aiSettingsReducer,
-    dashboard: dashboardReducer,
-    gamification: gamificationReducer,
-    analytics: analyticsReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().prepend(preferencesMiddleware),
